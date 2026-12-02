@@ -15,6 +15,7 @@ import { MIN_RESPONSES, MIN_RELATIVE_CHANGE, HABITS } from "./adoption.mjs";
 import { MIN_CALIBRATION_PCT } from "./planestimate.mjs";
 import { TIMELINE } from "./sessiontimeline.mjs";
 import { SCORE, TIERS } from "./score.mjs";
+import { MONTHS } from "./months.mjs";
 
 /**
  * The methodology, as data. `sparelimit method` prints it and scripts/build-methodology.mjs renders site/methodology.html from it; a test
@@ -301,6 +302,27 @@ export const METHOD = {
           "**Under $" + SCORE.minUSD + " of spend a period is not scored** (shown as --): too little work to say anything. A short session scores 100 because it had no room to leak.",
           "**Days and weeks** are the local calendar and weeks start on Monday. The week is the last 7 days; the best week is the best finished week of the last " + SCORE.bestOfWeeks + ", shown only when at least " + SCORE.minWeeksForBest + " of them could be scored.",
           "**What it is not.** A grade of the work, or a statement that the rest of the spend was well spent. The score is not the ledger and never feeds it."
+        ] }
+      ]
+    },
+    {
+      id: "value-months",
+      title: "Value, month by month",
+      blocks: [
+        { p: "`sparelimit value` ends with a table by local calendar month, so you can judge whether your plan buys less than it did. Sparelimit cannot see the plan's rules; it shows the three things it can measure." },
+        { table: { head: ["Column", "What it is", "Label"], rows: [
+          ["tokens", "Input, cache reads, cache writes and output, added up from the logs.", "derived"],
+          ["list price", "The same tokens at the public API prices, not what your plan billed.", "derived"],
+          ["$ per M tokens", "List price divided by millions of tokens. It moves with the mix: more cache re-reads (the cheap class) lowers it, so it is not by itself a sign of cheaper or dearer work.", "derived"],
+          ["used / paid", "List price used in the month divided by the plan price.", "derived"],
+          ["plan cost per M tokens", "The plan price divided by millions of tokens used that month.", "derived"],
+          ["5-hour limit covered", "The median, over the readings in that month, of the list-price spend in a 5-hour window divided by the share of the limit the app showed. At least " + MONTHS.minReadings + " readings in a month, else it says how many there are. A reading is a percentage from the Desktop app's own record or one you typed with `sparelimit calibrate`, between " + MIN_CALIBRATION_PCT + "% and " + DESKTOP.usableMax + "%.", "estimated"]
+        ] } },
+        { ul: [
+          "**A change is flagged** when two adjacent months both have a figure and differ by " + MONTHS.flagChangePct + "% or more. Sparelimit cannot say why. A change to the limit, a different weighting of models or of cached tokens, and use from places these logs do not cover (chat, another machine, another account) all look the same from here.",
+          "**The plan price is the one given today**, remembered in `~/.sparelimit/config.json`. An earlier price is not known, so an old month is shown against today's price.",
+          "**The month in progress** is shown as it stands, marked (so far), with no plan columns: a part of a month is never scaled up silently.",
+          "**Logs of every account on this machine are added together** in the table, while the app's readings are of one account. If you use more than one account, read the last column with that in mind."
         ] }
       ]
     },

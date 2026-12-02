@@ -110,6 +110,13 @@ export function sanitizeAccounts(a) {
   return out;
 }
 
+/** The plan price you gave `sparelimit value --plan=`, dollars a month: a positive number, else null. */
+/** @param {any} v */
+export function sanitizeValue(v) {
+  const n = Number(v?.planUSD);
+  return { planUSD: Number.isFinite(n) && n > 0 && n < 1e6 ? n : null };
+}
+
 /** The settings in force for a project folder: yours, which the project's own file may only make stricter. */
 /** @param {{ cwd?: string | null, globalFile?: string }} [p] a null cwd reads the global file only */
 export function loadConfig({ cwd = process.cwd(), globalFile = configPath() } = {}) {
@@ -122,6 +129,7 @@ export function loadConfig({ cwd = process.cwd(), globalFile = configPath() } = 
     clients: { rules: [...sanitizeClients(p.clients).rules, ...sanitizeClients(g.clients).rules], budgets: { ...sanitizeClients(p.clients).budgets, ...sanitizeClients(g.clients).budgets } }, // your own budget for a client wins
     trim: sanitizeTrim(g.trim),
     playbooks: sanitizePlaybooks(g.playbooks),
+    value: sanitizeValue(g.value),
     accounts: { dirs: sanitizeAccounts(g.accounts).dirs, labels: { ...sanitizeAccounts(p.accounts).labels, ...sanitizeAccounts(g.accounts).labels } } // a project adds names, never folders
   };
 }

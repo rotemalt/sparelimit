@@ -273,8 +273,8 @@ export function replaySession(session, { policy = { budget: { sessionWarnUSD: nu
     agent: session.agent,
     project: session.projectDir || (session.transcriptPath ? String(session.transcriptPath).replace(/[\\/][^\\/]*$/, "") : null),
     // per-response facts for period reports and adoption tracking (large: opt-in): when, cost, side thread, context % of the window (main thread only),
-    // expensive model, task type, the extra cost of a cold-cache return, context tokens, tool calls that came back as errors, and which subagent
-    ...(withEvents ? { timeline: priced.map((x) => ({ t: new Date(x.ev.ts).getTime(), cost: x.cost, side: !!x.ev.isSidechain, pct: x.ev.isSidechain ? null : Math.round((x.ev.context / windowTokens) * 1000) / 10, exp: /opus|fable/.test(x.key), type: taskType(x.ev), coldUSD: x.coldUSD || 0, ctx: x.ev.context, errs: (x.ev.calls || []).filter((c) => c.res && c.res.startsWith("!")).length, agent: x.ev.agentId || null })) } : {}),
+    // expensive model, task type, the extra cost of a cold-cache return, tokens by class [input, cache read, cache write, output], context tokens, tool calls that came back as errors, and which subagent
+    ...(withEvents ? { timeline: priced.map((x) => ({ t: new Date(x.ev.ts).getTime(), cost: x.cost, side: !!x.ev.isSidechain, pct: x.ev.isSidechain ? null : Math.round((x.ev.context / windowTokens) * 1000) / 10, exp: /opus|fable/.test(x.key), type: taskType(x.ev), coldUSD: x.coldUSD || 0, tok: [x.ev.usage.input, x.ev.usage.cacheRead, x.ev.usage.cacheWrite5m + x.ev.usage.cacheWrite1h, x.ev.usage.output], ctx: x.ev.context, errs: (x.ev.calls || []).filter((c) => c.res && c.res.startsWith("!")).length, agent: x.ev.agentId || null })) } : {}),
     start: priced[0].ev.ts,
     end: priced[priced.length - 1].ev.ts,
     durationMin: Math.round(totalActive / 60e3),

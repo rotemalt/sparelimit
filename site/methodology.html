@@ -43,6 +43,7 @@ th,td{border-top:1px solid var(--line);padding:9px 10px 9px 0;text-align:left;ve
 <li><a href="#ledger">How a saving is counted (the ledger)</a></li>
 <li><a href="#adoption">Did a habit change?</a></li>
 <li><a href="#score">The efficiency score</a></li>
+<li><a href="#value-months">Value, month by month</a></li>
 <li><a href="#does-not-claim">What Sparelimit does not claim</a></li>
 <li><a href="#limits">What Sparelimit cannot know</a></li>
 <li><a href="#reproduce">Reproduce any of it</a></li>
@@ -238,6 +239,23 @@ score = round(100 x (1 - sum(cold + over) / sum(cost)))</code></pre>
 <li><b>Under $1 of spend a period is not scored</b> (shown as --): too little work to say anything. A short session scores 100 because it had no room to leak.</li>
 <li><b>Days and weeks</b> are the local calendar and weeks start on Monday. The week is the last 7 days; the best week is the best finished week of the last 8, shown only when at least 4 of them could be scored.</li>
 <li><b>What it is not.</b> A grade of the work, or a statement that the rest of the spend was well spent. The score is not the ledger and never feeds it.</li>
+</ul>
+</section>
+<section id="value-months"><h2>Value, month by month</h2>
+<p><code>sparelimit value</code> ends with a table by local calendar month, so you can judge whether your plan buys less than it did. Sparelimit cannot see the plan's rules; it shows the three things it can measure.</p>
+<div class="tw"><table><thead><tr><th>Column</th><th>What it is</th><th>Label</th></tr></thead><tbody>
+<tr><th scope="row">tokens</th><td>Input, cache reads, cache writes and output, added up from the logs.</td><td>derived</td></tr>
+<tr><th scope="row">list price</th><td>The same tokens at the public API prices, not what your plan billed.</td><td>derived</td></tr>
+<tr><th scope="row">$ per M tokens</th><td>List price divided by millions of tokens. It moves with the mix: more cache re-reads (the cheap class) lowers it, so it is not by itself a sign of cheaper or dearer work.</td><td>derived</td></tr>
+<tr><th scope="row">used / paid</th><td>List price used in the month divided by the plan price.</td><td>derived</td></tr>
+<tr><th scope="row">plan cost per M tokens</th><td>The plan price divided by millions of tokens used that month.</td><td>derived</td></tr>
+<tr><th scope="row">5-hour limit covered</th><td>The median, over the readings in that month, of the list-price spend in a 5-hour window divided by the share of the limit the app showed. At least 3 readings in a month, else it says how many there are. A reading is a percentage from the Desktop app's own record or one you typed with <code>sparelimit calibrate</code>, between 15% and 95%.</td><td>estimated</td></tr>
+</tbody></table></div>
+<ul>
+<li><b>A change is flagged</b> when two adjacent months both have a figure and differ by 20% or more. Sparelimit cannot say why. A change to the limit, a different weighting of models or of cached tokens, and use from places these logs do not cover (chat, another machine, another account) all look the same from here.</li>
+<li><b>The plan price is the one given today</b>, remembered in <code>~/.sparelimit/config.json</code>. An earlier price is not known, so an old month is shown against today's price.</li>
+<li><b>The month in progress</b> is shown as it stands, marked (so far), with no plan columns: a part of a month is never scaled up silently.</li>
+<li><b>Logs of every account on this machine are added together</b> in the table, while the app's readings are of one account. If you use more than one account, read the last column with that in mind.</li>
 </ul>
 </section>
 <section id="does-not-claim"><h2>What Sparelimit does not claim</h2>

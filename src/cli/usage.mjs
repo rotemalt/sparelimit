@@ -9,8 +9,13 @@ import { buildValue } from "../value.mjs";
 import { summarizeGemini } from "../geminireport.mjs";
 import { cursorDbPath, readCursorMessages, summarizeCursor } from "../cursorreport.mjs";
 import { fitTokenClasses } from "../quotafit.mjs";
-import { readDesktopPlanSamples, usableFiveHour } from "../desktopplan.mjs";
-import { accountScope, fiveHourWindows, fitLimits, loadCalibration } from "../planestimate.mjs";
+import { readDesktopPlanSamples } from "../desktopplan.mjs";
+import { fiveHourReadings } from "../readings.mjs";
+import { MONTHS, buildMonths, renderMonthsText } from "../months.mjs";
+import { sanitizeValue } from "../config.mjs";
+import { configPath, readJson, writeJsonAtomic } from "../state.mjs";
+import { shareCheck } from "./share.mjs";
+import { accountScope, fitLimits, loadCalibration } from "../planestimate.mjs";
 import { priceEvent } from "../analyze.mjs";
 import { METHOD_FOOTER } from "../constants.mjs";
 import { geminiSessionFiles } from "../sources.mjs";
@@ -53,35 +58,51 @@ export const commands = {
       const v = Number(args.find((a) => a.startsWith(`--${k}=`))?.slice(k.length + 3));
       return Number.isFinite(v) && v > 0 ? v : null;
     };
-    const planUSD = num("plan");
-    if (!planUSD) {
-      console.error("Pass what you pay per month: `sparelimit value --plan=<dollars>` (for example --plan=20, 100 or 200). Optional: --days=N, --allowance=<monthly dollars>, --rate=<overage multiple of list>, --json.");
-      process.exit(1);
-    }
     const all = replayAll();
     if (!all) {
       console.error(noLogsMessage());
       process.exit(1);
     }
+    // the plan price is remembered in the config file, so later runs need no flag
+    const given = num("plan");
+    const stored = readJson(configPath(), {}) || {};
+    if (given) writeJsonAtomic(configPath(), { ...stored, value: { ...(stored.value || {}), planUSD: given } });
+    const planUSD = given || sanitizeValue(stored.value).planUSD;
     const days = Math.min(365, Math.max(1, num("days") || 30));
+    const monthCount = Math.min(24, Math.max(1, Math.round(num("months") || MONTHS.default)));
     const h = buildHistory(all.results, { days });
-    const v = buildValue({ usedUSD: h.totalUSD, days, planUSD, weeklyLimitUSD: fitLimits(loadCalibration().points).weeklyUSD, allowanceUSD: num("allowance"), rate: num("rate") || 1 });
+    const v = planUSD ? buildValue({ usedUSD: h.totalUSD, days, planUSD, weeklyLimitUSD: fitLimits(loadCalibration().points).weeklyUSD, allowanceUSD: num("allowance"), rate: num("rate") || 1 }) : null;
+    const events = all.results.flatMap((r) => (r.timeline || []).filter((/** @type {any} */ e) => Array.isArray(e.tok)).map((/** @type {any} */ e) => ({ t: e.t, cost: e.cost, tok: e.tok })));
+    const readings = fiveHourReadings({ events, samples: readDesktopPlanSamples(), points: loadCalibration().points });
+    const m = buildMonths(all.results, { months: monthCount, planUSD, readings });
+    const share = args.includes("--share");
     if (args.includes("--json")) {
-      console.log(JSON.stringify(v, null, 2));
+      const out = JSON.stringify({ ...(v || {}), monthly: m }, null, 2);
+      console.log(out);
+      if (share) shareCheck(out, "this table");
       return;
     }
-    console.log(`\n⚡ SPARELIMIT VALUE: what you used against what you pay (last ${days} days)`);
-    console.log(`──────────────────────────────────────────────────────────────`);
-    console.log(`Your plan:                    ${usd(v.planUSD)} a month`);
-    console.log(`Used at list price:           ${usd(v.usedUSD)} (${usd(v.monthlyUsedUSD)} per 30 days) [derived]`);
-    if (v.valueMultiple != null) console.log(`Used versus paid:             ${v.valueMultiple}x`);
-    console.log(`Pay per use, no plan:         ${usd(v.payPerUseUSD)} a month`);
-    if (v.hybrid) {
-      console.log(`\nIF PRICING BECAME A BASE PLUS PAY-PER-COST [scenario, not a quote]`);
-      console.log(`  base ${usd(v.hybrid.baseUSD)} includes ${usd(v.hybrid.allowanceUSD)} (${v.allowanceSource}); above that, list price x ${v.hybrid.rate}`);
-      console.log(`  overage ${usd(v.hybrid.overageUSD)} → ${usd(v.hybrid.totalUSD)} a month`);
-    } else console.log(`\nNo hybrid scenario: no fitted limit yet. Pass --allowance=<monthly dollars the base would include>.`);
-    console.log(`\n${v.note} [${v.confidence}]\n`);
+    /** @type {string[]} */
+    const lines = [];
+    if (v && !share) {
+      lines.push(`\n⚡ SPARELIMIT VALUE: what you used against what you pay (last ${days} days)`);
+      lines.push(`──────────────────────────────────────────────────────────────`);
+      lines.push(`Your plan:                    ${usd(v.planUSD)} a month`);
+      lines.push(`Used at list price:           ${usd(v.usedUSD)} (${usd(v.monthlyUsedUSD)} per 30 days) [derived]`);
+      if (v.valueMultiple != null) lines.push(`Used versus paid:             ${v.valueMultiple}x`);
+      lines.push(`Pay per use, no plan:         ${usd(v.payPerUseUSD)} a month`);
+      if (v.hybrid) {
+        lines.push(`\nIF PRICING BECAME A BASE PLUS PAY-PER-COST [scenario, not a quote]`);
+        lines.push(`  base ${usd(v.hybrid.baseUSD)} includes ${usd(v.hybrid.allowanceUSD)} (${v.allowanceSource}); above that, list price x ${v.hybrid.rate}`);
+        lines.push(`  overage ${usd(v.hybrid.overageUSD)} → ${usd(v.hybrid.totalUSD)} a month`);
+      } else lines.push(`\nNo hybrid scenario: no fitted limit yet. Pass --allowance=<monthly dollars the base would include>.`);
+      lines.push(`\n${v.note} [${v.confidence}]`);
+    } else lines.push(`\n⚡ SPARELIMIT VALUE: month by month`);
+    if (given) lines.push(`\nYour plan price, ${usd(given)} a month, is remembered in the sparelimit config file. Change it with --plan=<dollars>.`);
+    lines.push(`\n${renderMonthsText(m)}\n${METHOD_FOOTER}\n`);
+    const out = lines.join("\n");
+    console.log(out);
+    if (share) shareCheck(out, "this table");
     return;
   },
   "drains": async (args) => {
@@ -151,32 +172,18 @@ export const commands = {
   },
   "quota-fit": async (args) => {
     // readings of the five-hour percentage from the Desktop app's own history, each with the tokens the Claude Code logs show in that window
-    const samples = usableFiveHour(readDesktopPlanSamples());
+    const samples = readDesktopPlanSamples();
     const pricing = loadPricingForHealth();
-    /** @type {{ t: number, u: any, cost: number }[]} */
+    /** @type {{ t: number, cost: number, tok: number[] }[]} */
     const ev = [];
     const mine = accountScope(); // the Desktop app's readings are of the default account: only its logs belong in the window
     for (const f of discoverTranscripts(undefined, { global: true })) {
       if (!mine(f.filePath)) continue;
       const sess = parseTranscript(f.filePath);
       if (!sess || sess.agent !== "claude-code") continue;
-      for (const e of sess.events) ev.push({ t: Date.parse(e.ts), u: e.usage, cost: priceEvent(e, pricing).cost });
+      for (const e of sess.events) ev.push({ t: Date.parse(e.ts), cost: priceEvent(e, pricing).cost, tok: [e.usage.input, e.usage.cacheRead, e.usage.cacheWrite5m + e.usage.cacheWrite1h, e.usage.output] });
     }
-    const wins = fiveHourWindows(ev.map((e) => e.t));
-    const rows = [];
-    for (const x of samples) {
-      const w = wins.find((v) => x.t >= v.start && x.t < v.end);
-      if (!w) continue;
-      const a = { pct: x.fiveHourPct, input: 0, cacheRead: 0, cacheWrite: 0, output: 0, usd: 0 };
-      for (const e of ev) if (e.t >= w.start && e.t <= x.t) {
-        a.input += e.u.input;
-        a.cacheRead += e.u.cacheRead;
-        a.cacheWrite += e.u.cacheWrite5m + e.u.cacheWrite1h;
-        a.output += e.u.output;
-        a.usd += e.cost;
-      }
-      if (a.usd > 0) rows.push(a);
-    }
+    const rows = fiveHourReadings({ events: ev, samples });
     const fit = fitTokenClasses(rows);
     if (args.includes("--json")) {
       console.log(JSON.stringify({ ...fit, readings: rows.length }, null, 2));
