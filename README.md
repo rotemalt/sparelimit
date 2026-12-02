@@ -10,7 +10,7 @@ Runs on your machine. No account, no API key, and nothing is sent unless you swi
 ## Try it in two minutes
 
 ```bash
-npm install -g https://github.com/rotemalt/sparelimit/releases/download/v1.3.0/sparelimit-1.3.0.tgz
+npm install -g https://github.com/rotemalt/sparelimit/releases/download/v1.3.1/sparelimit-1.3.1.tgz
 sparelimit replay --all   # where your limit went: reads the logs you already have, nothing to set up
 ```
 
@@ -114,7 +114,7 @@ Node 20 or newer (the test suite passes on 20, 22 and 26 here, and CI runs 20, 2
 From the release file (the main way):
 
 ```bash
-npm install -g https://github.com/rotemalt/sparelimit/releases/download/v1.3.0/sparelimit-1.3.0.tgz
+npm install -g https://github.com/rotemalt/sparelimit/releases/download/v1.3.1/sparelimit-1.3.1.tgz
 ```
 
 From the source:
@@ -163,7 +163,7 @@ You do not need these to start. Open a group when you want it.
 | `sparelimit replay [--all]` | Runs the policy over past sessions and breaks down the bill. |
 | `sparelimit why [id]` | Ranks the causes that cost one session the most, each with dollars, share and label. |
 | `sparelimit timeline [id]` | How one session's context grew, with numbered moments: window levels, shrinks (with cost per response before and after), cold returns, loops, error floods, swarms, and what Sparelimit said. |
-| `sparelimit card [--hide-dollars] [--share] [--out=dir]` | A shareable report card: an image (SVG, 1200 x 630) and a self-contained page. It leads with your score for the last 7 days and carries a short code, then shows your spend split and the two changes that matter most (three when there is too little work to score). Totals, shares and labels only: no prompts, project names or paths. |
+| `sparelimit card [--hide-dollars] [--share] [--out=dir]` | A shareable report card: an image (SVG, 1200 x 630) and a self-contained page. With a score for the last 7 days it shows the score as a tank filled to its level, one bar of what was kept and what leaked (largest leak first), and a short code someone else can compare against. With too little work to score it shows your spend split and the three changes that matter most. Totals, shares and labels only: no prompts, project names or paths. |
 | `sparelimit clients budget "Acme" monthly=400` / `sparelimit clients --check` | Budgets per client (daily, weekly, monthly), Claude Code, Codex and Gemini CLI together; `--check` exits 1 when a client is over. `sparelimit report --client "Acme" --with-budget` shows the budget in the client report. |
 | `sparelimit report --client "Acme"` | A client-ready page (print it to PDF): spend by week, by project and by agent (Claude Code, Codex and Gemini CLI) for one client from your rules. No prompts, paths or scripts; `--hide-projects` leaves project names out. |
 | `sparelimit clients` | Spend by client, from rules you write (`sparelimit clients add /path "Acme"` or `--contains=acme`): total, 30 days, 7 days, and the largest projects no rule covers yet. Matching is on the project's logged folder name. |

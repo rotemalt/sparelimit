@@ -8,7 +8,7 @@
     {
       "id": "alerts",
       "text": "Alerts that fired",
-      "value": 188,
+      "value": 189,
       "unit": "alerts",
       "label": "derived"
     },
@@ -49,7 +49,7 @@
     }
   ],
   "breakdown": {
-    "total": 188,
+    "total": 189,
     "parts": [
       {
         "id": "counted",
@@ -69,7 +69,7 @@
       {
         "id": "pending",
         "word": "pending",
-        "n": 1
+        "n": 2
       },
       {
         "id": "stopped",
@@ -97,14 +97,14 @@
     },
     {
       "id": "pending",
-      "n": 1,
+      "n": 2,
       "text": "too recent to judge: the window after the alert is not over"
     }
   ],
   "complaints": {
     "value": 0,
-    "as_of": "2026-11-26",
+    "as_of": "2026-12-02",
     "label": "exact",
-    "text": "GitHub issues titled \"Complaint:\", counted before the repository was public, when none could be filed yet"
+    "text": "GitHub issues titled \"Complaint:\" in the public repository, where anyone can file one"
   }
 }

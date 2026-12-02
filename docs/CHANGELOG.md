@@ -6,6 +6,13 @@ The ledger is the judge: it decides which alerts count as a saving. A judge that
 
 A test fails if a rule or number changes without a new version, if an earlier version's entry in `rules-lock.json` is changed, or if a version has no entry in this file.
 
+## Release 1.3.1 (released 2026-12-02)
+
+- The card with a score is redrawn. The number is drawn as a tank filled to its own level (63 is 63% full), and under it one bar shows the week's spend: what was kept, then the leaks, largest first. It is on light paper and uses system fonts only. The split and the list of changes are no longer on the scored card; they are in `sparelimit coach` and on the card of a week with too little work to score, which is unchanged.
+- The README and the finding in the package are the 2026-12-02 run.
+- The optional count's two addresses now belong to the 1.3.1 release, as the rule says.
+- The ledger's rules are unchanged: still rules version 1.
+
 ## Release 1.3.0 (released 2026-12-02)
 
 - The score is now version 2. **Every score, including past weeks, is lower than under version 1, because more is counted, not because anything got worse.** The share of spend that did not leak is now taken against four leaks instead of two: cold returns (the extra cost of the first message after a break long enough for the cache to expire), rework (the later calls in a rewrite loop of one file, and the later failures of a command that kept failing), the starting context (what a session carries above a bare start of 40k tokens before you type anything, re-sent on each message), and the tokens past the line. Each part takes from what is left of a response's cost, in that order, so nothing is counted twice. `sparelimit method score` has the formula, and the things left out on purpose (a charge for resetting, light subagents, model choice, and file reads that are already inside the past-the-line part).

@@ -54,6 +54,6 @@ test("the product page says what it is a sample of once, and the complaint line 
   const numbers = page.split('<section id="numbers">')[1].split("<!-- numbers:end -->")[0];
   assert.equal(numbers.match(/one machine, one person/gi).length, 1);
   assert.doesNotMatch(numbers, /From the author's own machine|the repository was private on this date, so there were none/);
-  assert.match(numbers, /counted before the repository was public/);
+  assert.match(numbers, /in the public repository, where anyone can file one/);
   assert.match(page, /I ignored most of the alerts[\s\S]{0,400}<code>sparelimit act<\/code>[\s\S]{0,300}I have not measured whether it changes how often I act/);
 });

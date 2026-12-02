@@ -29,8 +29,8 @@ async function visit({ typed = null, now = T0, entries = [saving(T0 - 3600e3)], 
 
 test("the two addresses are pinned: this version's release, these two files, and nothing else", () => {
   assert.deepEqual(COUNT_ADDRESSES, {
-    "opted-in": "https://github.com/rotemalt/sparelimit/releases/download/v1.3.0/count-opted-in",
-    saving: "https://github.com/rotemalt/sparelimit/releases/download/v1.3.0/count-saving"
+    "opted-in": "https://github.com/rotemalt/sparelimit/releases/download/v1.3.1/count-opted-in",
+    saving: "https://github.com/rotemalt/sparelimit/releases/download/v1.3.1/count-saving"
   });
   for (const u of Object.values(COUNT_ADDRESSES)) assert.ok(u.includes(`/v${VERSION}/`), "a new version needs new addresses");
   assert.equal(JSON.parse(read("package.json")).version, VERSION);

@@ -5,7 +5,7 @@
  */
 import { INSTALL_URL } from "./constants.mjs";
 import { lineText, tierOf } from "./score.mjs";
-import { encodeShare } from "./sharecode.mjs";
+import { decodeShare, encodeShare } from "./sharecode.mjs";
 
 const esc = (/** @type {any} */ t) => String(t).replace(/[&<>"']/g, (c) => /** @type {Record<string, string>} */ ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const usd0 = (/** @type {number} */ n) => `$${Math.round(n).toLocaleString("en-US")}`;
@@ -48,10 +48,70 @@ export function buildCard({ habits, spend, date = new Date(), hideDollars = fals
 const COLORS = { bg: "#0a111c", fg: "#e8eef7", muted: "#93a3b8", blue: "#7b97ff", cyan: "#4cc9f0", green: "#6ee7a0", line: "#243247" };
 const SPLIT_COLORS = [COLORS.blue, COLORS.cyan, COLORS.green];
 
-/** The sentence under the score headline: tier, period, and the change on the week before when there is one. @param {any} sc */
-const scoreSub = (sc) => `${sc.tier} · the last 7 days${sc.change == null ? "" : sc.change === 0 ? " · level with the week before" : ` · ${Math.abs(sc.change)} point${Math.abs(sc.change) === 1 ? "" : "s"} ${sc.change > 0 ? "above" : "below"} the week before`} · estimated`;
+
+/**
+ * The scored card. One idea: the number is a tank, filled to its own level (63 is 63% full), and under it one bar of the week's spend:
+ * what was kept, then the leaks. Light paper so it stands out in a feed of dark screenshots. System fonts only: nothing is loaded.
+ */
+const PAPER = { bg: "#f4f7ff", ink: "#0e1a3a", muted: "#56607a", kept: "#2447f9", empty: "#d5ddfb", rule: "#c9d2f2" };
+const LEAKS = ["#e8590c", "#ff8a3d", "#ffb37a", "#ffd4b0"];
+const SERIF = "'Iowan Old Style','Palatino Linotype',Palatino,'Book Antiqua',Georgia,serif";
+const SANS = "'SF Pro Display',-apple-system,'Segoe UI','Helvetica Neue',Arial,sans-serif";
+
+/** The words after the headline: tier, the change on the week before when there is one, and the label. @param {any} sc */
+const scoreSub = (sc) => `${sc.tier}${sc.change == null ? "" : sc.change === 0 ? ", level with the week before" : `, ${Math.abs(sc.change)} point${Math.abs(sc.change) === 1 ? "" : "s"} ${sc.change > 0 ? "above" : "below"} the week before`}, estimated`;
+
+function renderScoredSvg(/** @type {any} */ c) {
+  const sc = c.score;
+  const d = decodeShare(sc.code) || /** @type {any} */ ({});
+  const v = Math.max(0, Math.min(100, Number(sc.value) || 0));
+  // the tank: digits are about 0.72 em tall, so the level sits that share of the way up from the baseline
+  const F = 290;
+  const base = 334;
+  const level = base - 0.72 * F * (v / 100);
+  const numeral = `x="52" y="${base}" font-family="${SANS}" font-size="${F}" font-weight="900" letter-spacing="-10"${String(v).length > 2 ? ' textLength="430" lengthAdjust="spacingAndGlyphs"' : ""}`;
+  const tx = String(v).length > 2 ? 530 : 470;
+  // one bar: kept, then the leaks, largest first, sharing what is left in proportion
+  const leaks = [["past the line", d.overPct], ["cold returns", d.coldPct], ["heavy start", d.setupPct], ["rework", d.reworkPct]].map(([name, pct]) => ({ name, pct: Number(pct) || 0 })).filter((l) => l.pct > 0).sort((a, b) => b.pct - a.pct);
+  const leakSum = leaks.reduce((n, l) => n + l.pct, 0);
+  const X = 64;
+  const BW = 1072;
+  const keptW = Math.round((BW * v) / 100);
+  let x = X + keptW;
+  const segs = leaks.map((l, i) => {
+    const w = i === leaks.length - 1 ? X + BW - x : Math.round(((BW - keptW) * l.pct) / leakSum);
+    const r = `<rect x="${x}" y="382" width="${Math.max(0, w)}" height="44" fill="${LEAKS[i]}"/>`;
+    x += w;
+    return r;
+  }).join("");
+  const legend = leaks.map((l, i) => `<g transform="translate(${X + i * 268} 460)"><rect width="14" height="14" y="-12" rx="3" fill="${LEAKS[i]}"/><text x="24" class="leg">${esc(l.pct)}% ${esc(l.name)}</text></g>`).join("");
+  const from = c.hideDollars ? `From ${esc(c.sessions)} sessions over ${esc(c.weeks)} weeks.` : `From ${esc(usd0(c.totalUSD))} of usage at list price, ${esc(c.sessions)} sessions.`;
+  const title = `My AI coding efficiency: ${v}`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" width="1200" height="630" role="img" aria-label="${esc(`My AI coding efficiency score: ${v}, ${sc.tier}, estimated. ${100 - v} percent of the last 7 days' spend leaked`)}">
+<title>${esc(title)}</title>
+<style>text{font-family:${SANS};fill:${PAPER.ink}}.mark{font-size:22px;font-weight:800;letter-spacing:-.01em}.when{font-size:17px;fill:${PAPER.muted}}.h{font-family:${SERIF};font-size:48px;font-weight:600}.h2{font-family:${SERIF};font-size:34px}.sub{font-size:22px;fill:${PAPER.muted}}.cap{font-size:15px;fill:${PAPER.muted}}.leg{font-size:19px;font-weight:600}.kept{font-size:20px;font-weight:700;fill:#ffffff}.ask{font-family:${SERIF};font-size:27px;font-weight:600}.cmd{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:17px}.code{font-weight:700;fill:${PAPER.kept}}</style>
+<defs><clipPath id="lvl"><rect x="0" y="${level.toFixed(1)}" width="1200" height="${(base + 60 - level).toFixed(1)}"/></clipPath><clipPath id="bar"><rect x="${X}" y="382" width="${BW}" height="44" rx="10"/></clipPath></defs>
+<rect width="1200" height="630" fill="${PAPER.bg}"/>
+<text x="${X}" y="72" class="mark">Sparelimit</text>
+<text x="1136" y="72" text-anchor="end" class="when">the last 7 days, read on ${esc(c.date)}</text>
+<text ${numeral} style="fill:${PAPER.empty}">${v}</text>
+<text ${numeral} style="fill:${PAPER.kept}" clip-path="url(#lvl)">${v}</text>
+<text x="${tx}" y="192" class="h">My AI coding efficiency</text>
+<text x="${tx}" y="246" class="h2">${v}% kept, ${100 - v}% leaked.</text>
+<text x="${tx}" y="290" class="sub">${esc(scoreSub(sc))}</text>
+<text x="${tx}" y="322" class="cap">${from}</text>
+<g clip-path="url(#bar)"><rect x="${X}" y="382" width="${BW}" height="44" fill="${PAPER.kept}"/>${segs}</g>
+${keptW > 150 ? `<text x="${X + 18}" y="411" class="kept">${v}% kept</text>` : ""}
+${legend}
+<text x="${X}" y="520" class="ask">What is yours?</text>
+<text x="${X}" y="550" class="cmd">npm install -g ${esc(INSTALL_URL)}</text>
+<text x="${X}" y="575" class="cmd">sparelimit score --vs=<tspan class="code">${esc(sc.code)}</tspan></text>
+<text x="${X}" y="608" class="cap">Estimated: spend not lost to cold returns, rework, a heavy start or tokens past the line (${lineText()}).</text>
+</svg>`;
+}
 
 export function renderCardSvg(/** @type {any} */ c) {
+  if (c.score) return renderScoredSvg(c);
   const W = 1200;
   const sc = c.score;
   const barX = 60;
@@ -123,7 +183,7 @@ export function renderCardHtml(/** @type {any} */ c) {
   const svg = renderCardSvg(c);
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${esc(c.score ? `My AI coding efficiency: ${c.score.value} (${c.score.tier})` : "My AI coding spend: report card")}</title>
-<style>body{margin:0;background:#0a111c;color:#e8eef7;font:16px/1.6 system-ui,sans-serif;display:grid;place-items:center;min-height:100vh;padding:16px;box-sizing:border-box}main{max-width:1200px;width:100%}svg{width:100%;height:auto;display:block;border-radius:12px}p{color:#93a3b8;font-size:14px}</style></head>
+<style>body{margin:0;background:${c.score ? "#0e1a3a" : "#0a111c"};color:#e8eef7;font:16px/1.6 system-ui,sans-serif;display:grid;place-items:center;min-height:100vh;padding:16px;box-sizing:border-box}main{max-width:1200px;width:100%}svg{width:100%;height:auto;display:block;border-radius:12px}p{color:#93a3b8;font-size:14px}</style></head>
 <body><main>${svg}<p>Made with Sparelimit from local session logs. No prompts, project names or paths are in this page.</p></main></body></html>
 `;
 }

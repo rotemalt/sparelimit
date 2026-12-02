@@ -66,12 +66,16 @@ test("with a score the card leads with it, says tier, period and change, and car
   assert.deepEqual(decodeShare(c.score.code), { version: 2, score: 88, coldPct: 5, overPct: 3, setupPct: 4, reworkPct: 1, week: c.score.code.slice(-7) });
   const svg = renderCardSvg(c);
   assert.match(svg, /My AI coding efficiency: 88/);
-  assert.match(svg, /lean · the last 7 days · 6 points above the week before · estimated/);
+  assert.match(svg, /lean, 6 points above the week before, estimated/);
+  assert.match(svg, /88% kept, 12% leaked\./);
+  assert.match(svg, /the last 7 days, read on 2026-11-06/);
   assert.match(svg, /aria-label="My AI coding efficiency score: 88, lean, estimated/);
   assert.match(svg, new RegExp(`sparelimit score --vs=<tspan class="code">${c.score.code}</tspan>`));
   assert.ok(svg.includes(`npm install -g ${INSTALL_URL}`));
   assert.match(renderCardHtml(c), /<title>My AI coding efficiency: 88 \(lean\)<\/title>/);
-  assert.match(svg, /THE SPLIT/);
+  // the scored card is the tank and one bar of kept and leaks, largest leak first; the split and the changes stay in the data and on the plain card
+  assert.doesNotMatch(svg, /THE SPLIT|WHAT TO CHANGE/);
+  assert.ok(svg.indexOf("5% cold returns") < svg.indexOf("4% heavy start") && svg.indexOf("4% heavy start") < svg.indexOf("3% past the line") && svg.indexOf("3% past the line") < svg.indexOf("1% rework"));
 });
 
 test("with a score the card shows two changes, not three, and the split stays", () => {
@@ -108,12 +112,12 @@ test("every line of the scored card fits the picture: the longest tier and a thr
   assert.match(svg, /100 points above the week before/);
   // the longest sentence in 17-22px type, counted at 0.62 em per character, is under the 1080px between the margins
   const long = [...svg.matchAll(/<text[^>]*class="(sub|cap|cmd)"[^>]*>(.*?)<\/text>/g)].map((m) => [m[1], m[2].replace(/<[^>]+>/g, "")]);
-  const px = { sub: 22, cap: 18, cmd: 17 };
+  const px = { sub: 22, cap: 15, cmd: 17 };
   // the footer note that was there before is checked by eye; the lines added for the score are measured here
   for (const [cls, text] of long.filter(([, t]) => !t.startsWith("Dollars are"))) assert.ok(text.length * px[cls] * (cls === "cmd" ? 0.62 : 0.46) < 1080, `${cls}: ${text}`);
   const tiers = ["lean", "tidy", "leaky", "burning"];
-  assert.ok(tiers.every((t) => `${t} · the last 7 days · 100 points above the week before · estimated`.length * 22 * 0.46 < 1080));
-  assert.match(renderCardSvg(scored({ score: { week: { score: 5, usd: 100, coldUSD: 80, overUSD: 15 }, change: -100 } })), /burning · the last 7 days · 100 points below/);
+  assert.ok(tiers.every((t) => `${t}, 100 points above the week before, estimated`.length * 22 * 0.46 < 1200 - 530 - 64), "the line beside a three-digit score ends inside the right margin");
+  assert.match(renderCardSvg(scored({ score: { week: { score: 5, usd: 100, coldUSD: 80, overUSD: 15 }, change: -100 } })), /burning, 100 points below the week before, estimated/);
 });
 
 test("the badge is one small self-contained picture with the score and tier, escaped, and no outside font or image", async () => {
