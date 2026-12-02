@@ -3,6 +3,7 @@ import { shareCheck } from "./share.mjs";
 import { noLogsMessage } from "../emptystate.mjs";
 import { METHOD_FOOTER } from "../constants.mjs";
 import { SCORE, buildScore } from "../score.mjs";
+import { clearScoreLock, writeScore } from "../scorecache.mjs";
 import { replayAll } from "../transcripts.mjs";
 
 const usd = (/** @type {number} */ n) => `$${Math.round(n).toLocaleString("en-US")}`;
@@ -51,6 +52,14 @@ export function renderScoreText(s, { share = false } = {}) {
 
 /** @type {Record<string, (args: string[]) => Promise<void>>} */
 export const commands = {
+  "__refresh-score": async () => {
+    try {
+      const all = replayAll();
+      if (all) writeScore(buildScore(all.results, { days: 7 }));
+    } finally {
+      clearScoreLock();
+    }
+  },
   "score": async (args) => {
     const all = replayAll();
     if (!all) {

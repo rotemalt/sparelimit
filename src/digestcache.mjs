@@ -3,6 +3,7 @@ import path from "node:path";
 import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { readJson, writeJsonAtomic, stateDir } from "./state.mjs";
+import { scoreForDigest } from "./scorecache.mjs";
 
 /**
  * Weekly digest delivery. Building the digest takes seconds, so a hook never builds it: it starts a detached background build
@@ -55,5 +56,5 @@ export function digestLineOnce({ now = Date.now() } = {}) {
   const change = d.spend.changePct != null ? ` (${d.spend.changePct >= 0 ? "+" : ""}${d.spend.changePct}% on the week before)` : "";
   const limit = d.spend.weeklyLimitPct != null ? `, about ${d.spend.weeklyLimitPct}% of a weekly limit` : "";
   const focus = d.focus ? ` Worth changing first: ${d.focus.title.charAt(0).toLowerCase()}${d.focus.title.slice(1)} (about ${usd(d.focus.usd)}, estimated).` : "";
-  return `Weekly digest: ${usd(d.spend.thisWeekUSD)} in the last 7 days${limit}${change}.${focus} Run \`sparelimit digest\` for the details.`;
+  return `Weekly digest: ${usd(d.spend.thisWeekUSD)} in the last 7 days${limit}${change}.${scoreForDigest({ now })}${focus} Run \`sparelimit digest\` for the details.`;
 }

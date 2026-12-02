@@ -6,6 +6,7 @@ import { planEstimateFromCache, scheduleRefresh } from "./plancache.mjs";
 import { coldCacheAdvice, resetAdvice, readTail, COACH_DEFAULTS } from "./coach.mjs";
 import { notifyDesktop } from "./notify.mjs";
 import { scheduleDigest, digestLineOnce } from "./digestcache.mjs";
+import { scheduleScore, scoreLineOnce, holdScoreToday } from "./scorecache.mjs";
 import { scheduleClientBudgets, clientBudgetLine, overallBudgetLine } from "./clientalert.mjs";
 import { evaluatePlaybooks } from "./playbooks.mjs";
 import { claudeConfigDirs } from "./accounts.mjs";
@@ -153,6 +154,19 @@ function run(/** @type {any} */ event, /** @type {any} */ input, /** @type {numb
         digestLine = digestLineOnce({ now });
       } catch {}
     }
+    // Score: one line a day (yesterday's score, or the best week), built in the background like the digest. It never crowds out an alert, a coach
+    // message or the digest line (switch off: { "score": { "enabled": false } }). The audit row is of a kind the ledger does not count as an alert.
+    let scoreLine = null;
+    if (readJson(configPath(), {})?.score?.enabled !== false) {
+      try {
+        if (refresh) scheduleScore({ now });
+        if (digestLine) holdScoreToday(now);
+        else if (!warn.length && !coach) {
+          scoreLine = scoreLineOnce({ now });
+          if (scoreLine) appendJsonl(auditPath(), { t: new Date(now).toISOString(), kind: "score", event, sessionId, rule: "score.daily", message: scoreLine });
+        }
+      } catch {}
+    }
     // Client budgets: the client this folder belongs to, from totals refreshed in the background; said once per level and period per session.
     let budgetLine = null;
     if (Object.keys(settings.clients.budgets || {}).length || Object.keys(settings.budgets || {}).length) {
@@ -179,7 +193,7 @@ function run(/** @type {any} */ event, /** @type {any} */ input, /** @type {numb
         }
       } catch {}
     }
-    const userLines = [...(probe ? [`(probe ${probe.id}) If you can read this line, hook messages reach you.`] : []), ...warn.map((f) => f.message), ...(coach ? [coach.message] : []), ...(digestLine ? [digestLine] : []), ...(budgetLine ? [budgetLine] : []), ...playbookLines];
+    const userLines = [...(probe ? [`(probe ${probe.id}) If you can read this line, hook messages reach you.`] : []), ...warn.map((f) => f.message), ...(coach ? [coach.message] : []), ...(digestLine ? [digestLine] : []), ...(scoreLine ? [scoreLine] : []), ...(budgetLine ? [budgetLine] : []), ...playbookLines];
     if (userLines.length) {
       // Confirmed in the Desktop app (probe, 2026-11-05): the in-app systemMessage line reaches the user. The model relay and the desktop
       // notification are opt-in; a probe always exercises all three.

@@ -182,7 +182,7 @@ You do not need these to start. Open a group when you want it.
 
 | Command | What it does |
 | :--- | :--- |
-| `sparelimit score` | An efficiency score from 0 to 100 for this session, today, yesterday and the week: the share of spend that did not go to a cold return or to a conversation carried past 60% of the window. Estimated; not a grade of your work. `--json` and `--share` (days only) are there too. |
+| `sparelimit score` | An efficiency score from 0 to 100 for this session, today, yesterday and the week: the share of spend that did not go to a cold return or to a conversation carried past 60% of the window. Estimated; not a grade of your work. `--json` and `--share` (days only) are there too. Once a day, on a prompt with nothing else to say, the hook adds one line: yesterday's score, or your best week of the last eight. Switch it off with `{ "score": { "enabled": false } }` in `~/.sparelimit/config.json`. |
 | `sparelimit coach` | The habits that cost you the most, ranked by dollars at list price, each labelled exact, derived or estimated. |
 | `sparelimit digest` | A weekly summary with one focus for next week. |
 | `sparelimit setup` | The fixed starting context, itemised, and what to trim. |
