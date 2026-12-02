@@ -74,7 +74,7 @@ test("sparelimit card --share with a score: the picture and the page carry the c
   assert.equal(r.status, 0, r.stderr.slice(0, 300));
   const svg = fs.readFileSync(path.join(out, "sparelimit-card.svg"), "utf8");
   assert.match(svg, /My AI coding efficiency: \d+/);
-  assert.match(svg, /--vs=<tspan class="code">SL1-\d+-\d+-\d+-\d{4}W\d{2}<\/tspan>/);
+  assert.match(svg, /--vs=<tspan class="code">SL2-\d+-\d+-\d+-\d+-\d+-\d{4}W\d{2}<\/tspan>/);
   for (const f of ["sparelimit-card.svg", "sparelimit-card.html"]) assert.deepEqual(scan(fs.readFileSync(path.join(out, f), "utf8"), { names: ["dana", "secretproject", os.userInfo().username] }), [], f);
-  assert.match(r.stdout, /carries the code SL1-/);
+  assert.match(r.stdout, /carries the code SL2-/);
 });

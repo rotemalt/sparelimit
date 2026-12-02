@@ -206,3 +206,22 @@ export function buildScore(results, { now = Date.now(), days = 7 } = {}) {
     note: `The score is the share of spend that did not go to a cold return, repeated work, a heavy starting context or a conversation carried past ${lineText()} (estimated). It is not a grade of the work. Under $${SCORE.minUSD} a period is not scored, and a session of under ${SCORE.minSessionResponses} responses has no score of its own.${skipped} Days are the local calendar and weeks start on Monday.`
   };
 }
+
+/**
+ * Your last 7 days under score version 1, to compare with a code that starts with SL1-. Same window as `buildScore(...).week`.
+ * @param {any[]} results replay results with timelines
+ * @param {{ now?: number }} [opts]
+ */
+export function buildWeekV1(results, { now = Date.now() } = {}) {
+  const from = startOfDay(now, 6);
+  const to = startOfDay(now, -1);
+  /** @type {ScoreEvent[]} */
+  const all = [];
+  for (const r of results) {
+    const ln = lineFor(Number(r.contextWindowTokens) || 200_000);
+    const evs = (r.timeline || []).map((/** @type {any} */ e) => ({ ...e, ln }));
+    if (evs.some((/** @type {ScoreEvent} */ e) => !scorable(e))) continue;
+    for (const e of evs) if (e.t >= from && e.t < to && e.t <= now) all.push(e);
+  }
+  return scoreEventsV1(all);
+}

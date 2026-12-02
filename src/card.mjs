@@ -82,7 +82,7 @@ export function renderCardSvg(/** @type {any} */ c) {
 <text x="60" y="${y.ask2}" class="cmd">sparelimit score --vs=<tspan class="code">${esc(sc.code)}</tspan></text>
 `
     : "";
-  const scoreNote = sc ? `<text x="60" y="${y.f3}" class="cap">Estimated: the share of spend not lost to a cold return or to a conversation past ${lineText()}.</text>\n` : "";
+  const scoreNote = sc ? `<text x="60" y="${y.f3}" class="cap">Estimated: spend not lost to cold returns, rework, a heavy start or tokens past the line (${lineText()}).</text>\n` : "";
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} 630" width="${W}" height="630" role="img" aria-label="${esc(aria)}">
 <style>text{font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;fill:${COLORS.fg}}.h{font-size:44px;font-weight:700}.sub{font-size:22px;fill:${COLORS.muted}}.cap{font-size:18px;fill:${COLORS.muted}}.pc{font-size:38px;font-weight:700;fill:${COLORS.blue}}.ch{font-size:22px}.sec{font-size:16px;letter-spacing:.12em;fill:${COLORS.muted}}.cmd{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:17px}.code{fill:${COLORS.green};font-weight:700}</style>
 <rect width="${W}" height="630" fill="${COLORS.bg}"/>

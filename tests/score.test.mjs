@@ -6,7 +6,7 @@ import path from "node:path";
 import { COACH_DEFAULTS } from "../src/coach.mjs";
 import { REPLAY } from "../src/replay.mjs";
 import { SCORE, TIERS, buildScore, excessFor, lineFor, scoreEvents, scoreEventsV1, SCORE_VERSION } from "../src/score.mjs";
-import { renderScoreText } from "../src/cli/score.mjs";
+import { besideFrom, besideLines, leakTable, renderScoreText } from "../src/cli/score.mjs";
 import { scan } from "../src/safeshare.mjs";
 import { ROOT, tempSparelimitHome } from "./helpers.mjs";
 
@@ -278,4 +278,38 @@ test("the biggest leak is one of cold, rework, setup, over or null", () => {
   assert.equal(week({ rw: 1 }), "rework");
   assert.equal(week({ start: 80_000, rr: 5 }), "setup");
   assert.equal(week({ ctx: 520_000, rr: 5 }), "over");
+});
+
+test("the leak table lists the four leaks, largest first, with dollars, share of the week and the command that acts", () => {
+  const s = buildScore([{ end: "x", responses: 4, contextWindowTokens: 200_000, spendBreakdown: { startContextTokens: 100_000 }, timeline: [
+    { t: day(1), cost: 100, side: false, ctx: 300_000, rr: 5, coldUSD: 10, rw: 4 }
+  ] }], { now: NOW });
+  const lines = leakTable(s.week);
+  assert.match(lines[1], /^Where this week's score went\s+\[estimated\]$/);
+  const names = lines.slice(2).map((l) => l.trim().split(/\s{2,}/)[0]);
+  assert.equal(names.length, 4);
+  const usds = lines.slice(2).map((l) => Number(/\$([\d,.]+)/.exec(l)[1].replace(",", "")));
+  assert.deepEqual(usds, [...usds].sort((a, b) => b - a), "largest first");
+  assert.match(lines.join("\n"), /`sparelimit act`/);
+  assert.match(lines.join("\n"), /`sparelimit setup`/);
+  assert.match(lines.join("\n"), /`sparelimit why`/);
+  assert.match(lines.join("\n"), /\d+%/);
+  assert.deepEqual(leakTable({ usd: 0, coldUSD: 0, overUSD: 0, setupUSD: 0, reworkUSD: 0 }), []);
+});
+
+test("beside the score: the model line carries its caution and its label, the subagent line its own label, and neither is in the score", () => {
+  const lines = besideLines(besideFrom({ models: { tierSavingUSD: { low: 1859.85 } }, delegation: { lightAgents: 79, lightAgentsUSD: 9.31 } }));
+  const text = lines.join("\n");
+  assert.match(text, /not counted in it/);
+  assert.match(text, /\$1,860 less \[estimated\]/);
+  assert.match(text, /Quality is not measured/);
+  assert.match(text, /79 subagents made three calls or fewer \(\$9\.31 in all\) \[derived\]/);
+  assert.match(text, /sparelimit models/);
+  assert.match(text, /sparelimit delegate/);
+  assert.deepEqual(besideLines(besideFrom({})), [], "nothing to say: no heading either");
+  const s = buildScore([{ end: "x", responses: 1, timeline: [ev(day(1), 10, 30_000)] }], { now: NOW });
+  const out = renderScoreText(s, { besideScore: besideFrom({ models: { tierSavingUSD: { low: 5 } } }) });
+  assert.match(out, /Where this week's score went/);
+  assert.match(out, /Beside the score/);
+  assert.doesNotMatch(renderScoreText(s, { share: true }), /Beside the score/, "nothing about models in a shared score");
 });

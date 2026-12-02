@@ -57,6 +57,16 @@ const lastMonday = (now) => {
   return dayKey(new Date(d.getFullYear(), d.getMonth(), d.getDate() - 7, 12).getTime());
 };
 
+/** One sentence naming the week's largest leak and the command that acts on it, or "". @param {string | null} which @param {any} w the week */
+const leakSentence = (which, w) => {
+  if (!w) return "";
+  if (which === "cold" && w.coldReturns) return ` Largest leak: ${w.coldReturns} cold return${w.coldReturns === 1 ? "" : "s"} (${usd(w.coldUSD)}); before a break of an hour or more, \`sparelimit act\`.`;
+  if (which === "over" && w.responsesOverLine) return ` Largest leak: ${w.responsesOverLine.toLocaleString("en-US")} responses past the line (${lineText()}) (${usd(w.overUSD)}); start fresh near it, \`sparelimit act\`.`;
+  if (which === "setup" && w.setupUSD > 0) return ` Largest leak: the starting context (${usd(w.setupUSD)}); remove what you do not use, \`sparelimit setup\`.`;
+  if (which === "rework" && w.reworkUSD > 0) return ` Largest leak: rework (${usd(w.reworkUSD)}); see the files and commands, \`sparelimit why\`.`;
+  return "";
+};
+
 /**
  * The one line for the user, at most once per local day, or null. Only a score built today is used (yesterday's score is not final until
  * the day is over), so the first prompt of a day starts the build and a later one shows the line. In this order of preference:
@@ -75,8 +85,8 @@ export function scoreLineOnce({ now = Date.now() } = {}) {
   if (s?.yesterday?.score == null) return null;
   writeJsonAtomic(shownPath(), { ...shown, day: dayKey(now) });
   const w = s.week;
-  const leak = s.biggestLeak === "cold" && w.coldReturns ? ` Largest leak: ${w.coldReturns} cold return${w.coldReturns === 1 ? "" : "s"} (${usd(w.coldUSD)}).` : s.biggestLeak === "over" && w.responsesOverLine ? ` Largest leak: ${w.responsesOverLine.toLocaleString("en-US")} responses past the line (${lineText()}) (${usd(w.overUSD)}).` : "";
-  return `Yesterday's score: ${s.yesterday.score}${w?.score != null ? `, this week ${w.score}` : ""}.${leak} \`sparelimit score\`.`;
+  const leak = leakSentence(s.biggestLeak, w);
+  return `Yesterday's score: ${s.yesterday.score}${w?.score != null ? `, this week ${w.score}` : ""}.${leak || " \`sparelimit score\`."}`;
 }
 
 /** The week's score for the digest line, like `Score 88 (+4).`, or an empty string when the cache has none. */

@@ -50,7 +50,7 @@ test("yesterday's line is shown once a day, with the largest leak, and not for a
   assert.equal(scoreLineOnce({ now: NOW }), null, "nothing built yet");
   writeScore(yesterdayOnly(), NOW - 3600e3);
   const line = scoreLineOnce({ now: NOW });
-  assert.match(line, /^Yesterday's score: 80, this week 85\. Largest leak: 2 cold returns \(\$3\)\. `sparelimit score`\.$/);
+  assert.match(line, /^Yesterday's score: 80, this week 85\. Largest leak: 2 cold returns \(\$3\); before a break of an hour or more, `sparelimit act`\.$/);
   assert.equal(scoreLineOnce({ now: NOW + 1000 }), null, "once a day");
   assert.ok(scoreLineOnce({ now: NOW + 24 * 3600e3 }) === null, "the cache is from yesterday then: wait for the build");
   tempSparelimitHome();
@@ -157,4 +157,18 @@ test("status line: the week's score is appended from the cache, never computed, 
   assert.doesNotMatch(handleStatusline(raw, { now: NOW + 3 * 86400e3, account: null }), /score/, "stale cache");
   writeJsonAtomic(configPath(), { score: { statusline: false } });
   assert.equal(handleStatusline(raw, { now: NOW, account: null }), bare);
+});
+
+test("the daily line names the largest of the four leaks and the one command that acts on it", () => {
+  const line = (extra) => {
+    tempSparelimitHome();
+    const tl = [{ t: at(2026, 12, 1), cost: 10, side: false, ctx: 30_000, rr: 1, coldUSD: 0, ...extra }, { t: at(2026, 12, 2, 9), cost: 10, side: false, ctx: 30_000, rr: 1, coldUSD: 0 }];
+    writeScore(buildScore([{ end: "x", responses: 2, contextWindowTokens: 200_000, spendBreakdown: { startContextTokens: extra.start || 0 }, timeline: tl }], { now: NOW }), NOW - 3600e3);
+    return scoreLineOnce({ now: NOW });
+  };
+  assert.match(line({ coldUSD: 2 }), /Largest leak: 1 cold return \(\$2\); .*`sparelimit act`\.$/);
+  assert.match(line({ ctx: 520_000, rr: 5 }), /Largest leak: 1 responses past the line .*`sparelimit act`\.$/);
+  assert.match(line({ rw: 3 }), /Largest leak: rework \(\$3\); .*`sparelimit why`\.$/);
+  assert.match(line({ start: 100_000, rr: 5 }), /Largest leak: the starting context \(\$\d+\); .*`sparelimit setup`\.$/);
+  assert.match(line({}), /^Yesterday's score: 100, this week 100\. `sparelimit score`\.$/, "no leak: the plain line");
 });

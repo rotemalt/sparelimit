@@ -57,13 +57,13 @@ import { INSTALL_URL } from "../src/constants.mjs";
 import { scan } from "../src/safeshare.mjs";
 import { decodeShare } from "../src/sharecode.mjs";
 
-const week = { score: 88, usd: 200, coldUSD: 10, overUSD: 6 };
+const week = { score: 88, usd: 200, coldUSD: 10, overUSD: 6, setupUSD: 8, reworkUSD: 2 };
 const scored = (o = {}) => card({ score: { week, change: 6 }, ...o });
 
 test("with a score the card leads with it, says tier, period and change, and carries a code that decodes to the same numbers", () => {
   const c = scored();
   assert.deepEqual([c.score.value, c.score.tier, c.score.change, c.score.label], [88, "lean", 6, "estimated"]);
-  assert.deepEqual(decodeShare(c.score.code), { score: 88, coldPct: 5, overPct: 3, week: c.score.code.slice(-7) });
+  assert.deepEqual(decodeShare(c.score.code), { version: 2, score: 88, coldPct: 5, overPct: 3, setupPct: 4, reworkPct: 1, week: c.score.code.slice(-7) });
   const svg = renderCardSvg(c);
   assert.match(svg, /My AI coding efficiency: 88/);
   assert.match(svg, /lean · the last 7 days · 6 points above the week before · estimated/);
@@ -126,4 +126,13 @@ test("the badge is one small self-contained picture with the score and tier, esc
   assert.match(renderBadgeSvg({ value: 100, tier: "lean" }), /fill="#1a7f37"/);
   assert.doesNotMatch(renderBadgeSvg({ value: "<b>", tier: "x" }), /<b>/);
   assert.deepEqual(scan(b, { names: ["dana"] }), []);
+});
+
+test("the card carries the version 2 code and says what the score counts; the badge has a colour for every tier name", async () => {
+  const { TIERS } = await import("../src/score.mjs");
+  const { renderBadgeSvg } = await import("../src/card.mjs");
+  const svg = renderCardSvg(scored());
+  assert.match(svg, /--vs=<tspan class="code">SL2-88-5-3-4-1-\d{4}W\d{2}<\/tspan>/);
+  assert.match(svg, /Estimated: spend not lost to cold returns, rework, a heavy start or tokens past the line/);
+  for (const [, name] of TIERS) assert.doesNotMatch(renderBadgeSvg({ value: 50, tier: name }), /#555555/, name);
 });
