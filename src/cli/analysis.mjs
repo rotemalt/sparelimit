@@ -305,7 +305,7 @@ export const commands = {
     const share = args.includes("--share");
     const week = share ? shareWeek(r.week) : r.week;
     const scoreLine = share || args.includes("--json") ? null : readScoreHeadline();
-    const out = args.includes("--json") ? JSON.stringify(week, null, 2) : (scoreLine ? `${scoreLine}\n` : "") + renderWeekText(week);
+    const out = args.includes("--json") ? JSON.stringify(week, null, 2) : renderWeekText(week) + (scoreLine ? `${scoreLine}\n` : "");
     console.log(out);
     if (share) shareCheck(out, "this summary");
     await afterReport({ entries: r.ledger.entries, ran: true, mayAsk: !share && !args.includes("--json") });

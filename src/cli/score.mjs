@@ -49,7 +49,7 @@ export function renderScoreText(s, { share = false } = {}) {
   out.push(line("This week", s.week, s.change == null ? "" : `${s.change >= 0 ? "+" : ""}${s.change} on the week before`));
   out.push(`${`Last ${s.days.length} days`.padEnd(18)}   ${s.days.map((d) => num(d.score)).join(" ")}        (-- is a day with too little work to score)`);
   if (s.biggestLeak === "cold") out.push(`Largest leak this week: ${s.week.coldReturns} cold returns, ${usd(s.week.coldUSD)}. Before a break of an hour or more: \`sparelimit act\`.`);
-  else if (s.biggestLeak === "over") out.push(`Largest leak this week: ${s.week.responsesOverLine} responses past the line (${lineText()}), ${usd(s.week.overUSD)}. Start fresh near the line: \`sparelimit act\`.`);
+  else if (s.biggestLeak === "over") out.push(`Largest leak this week: ${s.week.responsesOverLine.toLocaleString("en-US")} responses past the line (${lineText()}), ${usd(s.week.overUSD)}. Start fresh near the line: \`sparelimit act\`.`);
   out.push("", s.note, METHOD_FOOTER, "");
   return out.join("\n");
 }

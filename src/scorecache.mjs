@@ -75,7 +75,7 @@ export function scoreLineOnce({ now = Date.now() } = {}) {
   if (s?.yesterday?.score == null) return null;
   writeJsonAtomic(shownPath(), { ...shown, day: dayKey(now) });
   const w = s.week;
-  const leak = s.biggestLeak === "cold" && w.coldReturns ? ` Largest leak: ${w.coldReturns} cold return${w.coldReturns === 1 ? "" : "s"} (${usd(w.coldUSD)}).` : s.biggestLeak === "over" && w.responsesOverLine ? ` Largest leak: ${w.responsesOverLine} responses past the line (${lineText()}) (${usd(w.overUSD)}).` : "";
+  const leak = s.biggestLeak === "cold" && w.coldReturns ? ` Largest leak: ${w.coldReturns} cold return${w.coldReturns === 1 ? "" : "s"} (${usd(w.coldUSD)}).` : s.biggestLeak === "over" && w.responsesOverLine ? ` Largest leak: ${w.responsesOverLine.toLocaleString("en-US")} responses past the line (${lineText()}) (${usd(w.overUSD)}).` : "";
   return `Yesterday's score: ${s.yesterday.score}${w?.score != null ? `, this week ${w.score}` : ""}.${leak} \`sparelimit score\`.`;
 }
 
