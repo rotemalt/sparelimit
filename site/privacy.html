@@ -30,6 +30,7 @@ p,li{color:var(--muted)} p{margin:0 0 12px} li{margin:0 0 6px} code{font:15px ui
 
 <ul>
 <li>A folder <code>~/.sparelimit</code>: your settings, the log of the warnings it showed, caches of numbers, session ids, project folder paths, tool names and warning messages. The caches hold no prompt text.</li>
+<li>Two small files in that folder for the efficiency score: <code>score.json</code> (your score for recent days and weeks, rebuilt in the background) and <code>score-shown.json</code> (the day the score line was last shown, so it is shown once a day). The share code on a card or in <code>sparelimit score --vs</code> holds four numbers and a week (the score, the share of spend that went to cold returns, the share past the reset line, and the ISO week): no dollars, no day, no name.</li>
 <li>In a project folder, when the feature is used: <code>.sparelimit-status.json</code>, <code>.sparelimit-handoff.md</code> (a note for a fresh conversation, which can contain your last request), <code>.sparelimit-muzzle.sh</code>, <code>.sparelimit-freeze.json</code>, and report or picture files you ask for.</li>
 <li>Entries in your agent's settings file, only if you run <code>sparelimit init --apply</code>. <code>sparelimit init</code> first shows them.</li>
 <li>Before a handoff, a status file or an export carries your text, well-known shapes of passwords and keys are hidden. A secret with no known shape is not found.</li>

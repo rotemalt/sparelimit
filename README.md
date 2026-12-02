@@ -10,7 +10,7 @@ Runs on your machine. No account, no API key, and nothing is sent unless you swi
 ## Try it in two minutes
 
 ```bash
-npm install -g https://github.com/rotemalt/sparelimit/releases/download/v1.1.0/sparelimit-1.1.0.tgz
+npm install -g https://github.com/rotemalt/sparelimit/releases/download/v1.2.0/sparelimit-1.2.0.tgz
 sparelimit replay --all   # where your limit went: reads the logs you already have, nothing to set up
 ```
 
@@ -114,7 +114,7 @@ Node 20 or newer (the test suite passes on 20, 22 and 26 here, and CI runs 20, 2
 From the release file (the main way):
 
 ```bash
-npm install -g https://github.com/rotemalt/sparelimit/releases/download/v1.1.0/sparelimit-1.1.0.tgz
+npm install -g https://github.com/rotemalt/sparelimit/releases/download/v1.2.0/sparelimit-1.2.0.tgz
 ```
 
 From the source:
@@ -182,7 +182,7 @@ You do not need these to start. Open a group when you want it.
 
 | Command | What it does |
 | :--- | :--- |
-| `sparelimit score [--vs=<code>] [--badge] [--json] [--share]` | An efficiency score from 0 to 100 for this session, today, yesterday and the week: the share of spend that did not go to a cold return or to a conversation carried past 60% of the window. Estimated; not a grade of your work. `--share` shows days only. `--vs=<code>` puts your last 7 days beside the code on someone's card (the code is the score, two shares of spend and a week, as in `SL1-88-5-3-2026W49`; it is read locally and nothing is sent). `--badge` writes a small `sparelimit-score.svg` for a README. Once a day, on a prompt with nothing else to say, the hook adds one line: yesterday's score, or your best week of the last eight. Switch it off with `{ "score": { "enabled": false } }` in `~/.sparelimit/config.json`. |
+| `sparelimit score [--vs=<code>] [--badge] [--json] [--share]` | An efficiency score from 0 to 100 for this session, today, yesterday and the week: the share of spend that did not go to a cold return or to a conversation carried past 60% of the window. Estimated; not a grade of your work. `--share` shows days only. `--vs=<code>` puts your last 7 days beside the code on someone's card (the code is the score, two shares of spend and a week, as in `SL1-88-5-3-2026W49`; it is read locally and nothing is sent). `--badge` writes a small `sparelimit-score.svg` for a README. Once a day, on a prompt with nothing else to say, the hook adds one line: yesterday's score, or your best week of the last eight. Switch it off with `{ "score": { "enabled": false } }` in `~/.sparelimit/config.json`. Sparelimit's own status line also ends with ` · score 88` (the week); `{ "score": { "statusline": false } }` removes that. |
 | `sparelimit coach` | The habits that cost you the most, ranked by dollars at list price, each labelled exact, derived or estimated. |
 | `sparelimit digest` | A weekly summary with one focus for next week. |
 | `sparelimit setup` | The fixed starting context, itemised, and what to trim. |

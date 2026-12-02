@@ -24,6 +24,7 @@ export const PRIVACY = {
     ] },
     { h: "What the tool writes, all on your machine", ul: [
       "A folder `~/.sparelimit`: your settings, the log of the warnings it showed, caches of numbers, session ids, project folder paths, tool names and warning messages. The caches hold no prompt text.",
+      "Two small files in that folder for the efficiency score: `score.json` (your score for recent days and weeks, rebuilt in the background) and `score-shown.json` (the day the score line was last shown, so it is shown once a day). The share code on a card or in `sparelimit score --vs` holds four numbers and a week (the score, the share of spend that went to cold returns, the share past the reset line, and the ISO week): no dollars, no day, no name.",
       "In a project folder, when the feature is used: `.sparelimit-status.json`, `.sparelimit-handoff.md` (a note for a fresh conversation, which can contain your last request), `.sparelimit-muzzle.sh`, `.sparelimit-freeze.json`, and report or picture files you ask for.",
       "Entries in your agent's settings file, only if you run `sparelimit init --apply`. `sparelimit init` first shows them.",
       "Before a handoff, a status file or an export carries your text, well-known shapes of passwords and keys are hidden. A secret with no known shape is not found."

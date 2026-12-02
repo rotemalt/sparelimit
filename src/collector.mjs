@@ -3,7 +3,7 @@ import os from "node:os";
 import path from "node:path";
 import crypto from "node:crypto";
 import { spawnSync } from "node:child_process";
-import { readJson, writeJsonAtomic, appendJsonl, snapshotPath, quotaLogPath } from "./state.mjs";
+import { readJson, writeJsonAtomic, appendJsonl, snapshotPath, quotaLogPath, stateDir, configPath } from "./state.mjs";
 import { burnFromHistory } from "./rates.mjs";
 
 export const hash = (/** @type {any} */ s) => crypto.createHash("sha256").update(`sparelimit:${s}`).digest("hex").slice(0, 12);
@@ -84,6 +84,18 @@ const fmt = (/** @type {any} */ s) => {
   return parts.join(" · ") || "sparelimit";
 };
 
+/** ` · score 88`: the week's score from the file the hook's background build wrote. Never computed here; off with { "score": { "statusline": false } }. */
+const scoreSegment = (/** @type {number} */ now) => {
+  try {
+    if (readJson(configPath(), {})?.score?.statusline === false) return "";
+    const cur = readJson(path.join(stateDir(), "score.json"));
+    const v = cur?.score?.week?.score;
+    return Number.isFinite(v) && now - cur.computedAt < 2 * 86400e3 ? ` · score ${v}` : "";
+  } catch {
+    return "";
+  }
+};
+
 /**
  * Status-line entry point: persist the snapshot (and quota history for research), then print one line.
  * If `chain` is set, the user's existing status-line command is run with the same input and its output is shown instead.
@@ -122,5 +134,6 @@ export function handleStatusline(rawInput, { chain = null, now = Date.now(), acc
     const r = spawnSync("/bin/sh", ["-c", chain], { input: rawInput, encoding: "utf8", timeout: 1500 });
     if (r.status === 0 && r.stdout) return r.stdout.replace(/\n+$/, "");
   }
-  return fmt(snap);
+  const line = fmt(snap);
+  return line === "sparelimit" ? line : line + scoreSegment(now);
 }

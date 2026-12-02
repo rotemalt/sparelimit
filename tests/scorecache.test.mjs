@@ -143,3 +143,18 @@ test("the background build writes the score and clears its lock", () => {
   assert.ok(readScore().score.week);
   assert.equal(fs.existsSync(path.join(sl, "score.lock")), false);
 });
+
+test("status line: the week's score is appended from the cache, never computed, one line, and can be switched off", async () => {
+  const { handleStatusline } = await import("../src/collector.mjs");
+  const raw = fs.readFileSync(fixture("statusline.json"), "utf8");
+  tempSparelimitHome();
+  const bare = handleStatusline(raw, { now: NOW, account: null });
+  assert.doesNotMatch(bare, /score/, "no cache, no segment");
+  writeScore(built([ev(at(2026, 12, 1), 10, 1)]), NOW - 1000);
+  const withScore = handleStatusline(raw, { now: NOW, account: null });
+  assert.equal(withScore, `${bare} · score 90`);
+  assert.equal(withScore.includes("\n"), false);
+  assert.doesNotMatch(handleStatusline(raw, { now: NOW + 3 * 86400e3, account: null }), /score/, "stale cache");
+  writeJsonAtomic(configPath(), { score: { statusline: false } });
+  assert.equal(handleStatusline(raw, { now: NOW, account: null }), bare);
+});
