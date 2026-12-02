@@ -374,7 +374,7 @@ export const commands = {
       return;
     }
     const k = (/** @type {number | null} */ n) => (n == null ? "n/a" : `${(n / 1000).toFixed(1)}k`);
-    console.log(`\n⚡ SPARELIMIT HANDOFF REBUILD  (X15)`);
+    console.log(`\n⚡ SPARELIMIT HANDOFF REBUILD`);
     console.log(`──────────────────────────────────────────────────────────────`);
     console.log(`${sum.events} real shrinks (a /compact, an auto-compaction or a /clear) with ${REBUILD.minAfter}+ responses after, across ${listClaudeSessions().length} sessions.`);
     console.log(`In the ${REBUILD.windowResponses} responses after a shrink, files already read earlier were read again:`);

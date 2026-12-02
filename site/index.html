@@ -90,7 +90,7 @@ footer a{margin-right:6px}
   <main>
     <section style="padding-top:8px">
       <h1>Don't waste your AI coding limit.</h1>
-      <p class="lead">Sparelimit is a small program that runs on your own computer, next to Claude Code. It warns you before a conversation grows so big that you waste your limit, and it counts a saving only when an alert fired, you acted and a lower cost was measured afterwards.</p>
+      <p class="lead">Sparelimit is a small command-line program: you run it in a terminal on your own computer, next to Claude Code. It warns you before a conversation grows so big that you waste your limit, and it counts a saving only when an alert fired, you acted and a lower cost was measured afterwards.</p>
       <p class="status">Open source, nothing to pay, and nothing leaves your computer unless you say yes to an optional count.</p>
       <div class="btns">
         <a class="btn" href="#try">Try it in two minutes</a>
@@ -100,7 +100,7 @@ footer a{margin-right:6px}
 
     <section id="try">
       <h2>Try it in two minutes.</h2>
-      <p>You need Node 20 or newer and nothing else. I have only checked it on a Mac. Two lines:</p>
+      <p>You need Node 20 or newer and nothing else. I have only checked it by hand on a Mac; the tests also run on Linux, and Windows is not tested yet. Two lines, in a terminal:</p>
 <pre><code>npm install -g https://github.com/rotemalt/sparelimit/releases/download/v1.1.0/sparelimit-1.1.0.tgz
 sparelimit replay --all</code></pre>
       <p>The last line reads the logs Claude Code already wrote on your disk and shows where your limit went, across every past session. For Codex, run <code>sparelimit codex</code>. There is nothing to set up: no account, no key, no sign-in.</p>
@@ -156,7 +156,9 @@ sparelimit replay --all</code></pre>
       <details><summary>Is it safe to let it near my AI tool?</summary><p>Nothing is installed until you run <code>sparelimit init --apply</code>, and <code>sparelimit init</code> first shows what it would change. Sparelimit warns first and only stops at high thresholds. <code>sparelimit allow</code> turns the stops into warnings for a while.</p></details>
       <details><summary>How do I know the numbers are right?</summary><p>Every figure is labelled exact, derived or estimated, and the <a href="methodology.html">methodology page</a> says how each is worked out. I compared the totals with ccusage and CodeBurn on my own sessions: they differ by 0.004% and 0.03%.</p></details>
       <details><summary>How is this different from ccusage or CodeBurn?</summary><p>Both are good and widely used. ccusage reports what you spent. CodeBurn also reports, and it can warn, stop and re-measure after a fix it applies. Sparelimit's difference is narrower than a list of features: it counts a saving only when an alert fired, you acted and a lower cost was measured afterwards, and it publishes the rules it judges by. If you only want a report, you may not need Sparelimit. A dated comparison, with links to what each project says about itself, is in <a href="https://github.com/rotemalt/sparelimit/blob/main/docs/COMPARISON.md">docs/COMPARISON.md</a>.</p></details>
-      <details><summary>Do I need to be technical?</summary><p>Today Sparelimit is a command-line program. If you use Claude Code, you can use it.</p></details>
+      <details><summary>Do I need to be technical?</summary><p>Today Sparelimit is a command-line program: you type its commands in a terminal. If you use Claude Code, you can use it.</p></details>
+      <details><summary>What do the words mean?</summary><p>An <b>alert</b> is a warning Sparelimit showed while you worked. A <b>replay</b> reads the sessions you already had and shows where the spend went; it changes nothing. The <b>ledger</b> is the list of every alert and how it ended: counted as a saving, ignored, or could not be told. A <b>handoff</b> is a short note that carries the work into a fresh conversation. <b>List price</b> is what the same usage would cost at the public API prices.</p></details>
+      <details><summary>What has not been tried yet?</summary><p>Windows. The two extra hooks (<code>--post-hooks</code>) follow Claude Code's documentation and have not run in a live session. <code>sparelimit sync</code> was tested with simulated devices, not two real machines. The status line's percentages are not yet confirmed on a real terminal session. The <a href="https://github.com/rotemalt/sparelimit#install">README</a> says so next to each one.</p></details>
     </section>
 
     <section id="follow">

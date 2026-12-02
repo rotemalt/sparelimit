@@ -1,6 +1,6 @@
-# ⚡ Sparelimit (`sparelimit`)
+# ⚡ Sparelimit
 
-> **Don't waste your AI coding limit.** Sparelimit reads the session logs your coding agent already writes, shows where the spend went, tells you when to start fresh, and counts a saving only when an alert fired, you acted, and a lower cost was measured afterwards.
+> **Don't waste your AI coding limit.** Sparelimit is a command-line program: you run it in a terminal, next to your coding agent. It reads the session logs your coding agent already writes, shows where the spend went, tells you when to start fresh, and counts a saving only when an alert fired, you acted, and a lower cost was measured afterwards.
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Zero Dependencies](https://img.shields.io/badge/Dependencies-0-brightgreen.svg)](#)
@@ -16,7 +16,7 @@ sparelimit replay --all   # where your limit went: reads the logs you already ha
 
 That is the release file, and the main way to install. It needs Node 20 or newer, which brings `npm`, and nothing else. If you want the source instead, see [Install](#install).
 
-On Windows, or if you would rather not install anything, run it from the folder with `node sparelimit.mjs replay --all`. It reads `.claude/projects` in your home folder, and if you have not used Claude Code yet it says so and what to do next.
+Checked by hand on macOS; the tests also run on Linux. **Windows is not tested**: nothing in the two lines above is specific to a Mac, but nobody has run them there yet, and desktop notifications are not built for Windows. If you would rather not install anything, download the source and run `node sparelimit.mjs replay --all` from its folder. It reads `.claude/projects` in your home folder, and if you have not used Claude Code yet it says so and what to do next.
 
 ## The optional count
 
@@ -43,7 +43,17 @@ sparelimit init --apply    # warn me while I work, before I am cut off
 sparelimit plan            # how much of the 5-hour and weekly limit is used, and a forecast
 ```
 
-`sparelimit week` is the weekly summary. `sparelimit help` prints this list; `sparelimit help all` lists every command. [Install](#install) is three lines.
+`sparelimit week` is the weekly summary. `sparelimit help` prints this list; `sparelimit help all` lists every command. [Install](#install) has the other way to install, from the source.
+
+### The words used here
+
+| Word | Means |
+| :--- | :--- |
+| **alert** | A warning Sparelimit showed while you worked, for example that the conversation has grown large or that the plan limit is close. |
+| **replay** | Reading the sessions you already had and showing where the spend went and when an alert would have fired. It changes nothing. |
+| **ledger** | The list of every alert and how it ended: counted as a saving, ignored, or could not be told. A saving is counted only when an alert fired, you acted, and a lower cost was measured afterwards. |
+| **handoff** | A short note that carries the state of the work into a fresh conversation, so that starting fresh costs little. |
+| **list price** | What the same tokens would cost at the public API prices. On a subscription it shows size, not a bill. |
 
 On a subscription the thing you run out of is the plan limit, not money. Sparelimit prices everything in dollars at list price because that is the one unit that compares models and token classes; read the dollars as size and share of your limit, and `sparelimit plan` for the limit itself.
 
@@ -98,7 +108,7 @@ The 11% is a model, not a result: it assumes you would have reset at 60%, that t
 
 ## Install
 
-Node 20 or newer (the test suite passes on 20, 22 and 26 here, and CI runs 20, 22 and 24; Node 18 is untested), no packages to install.
+Node 20 or newer (the test suite passes on 20, 22 and 26 here, and CI runs 20, 22 and 24; Node 18 is untested). Sparelimit has no dependencies: the `npm install` below fetches Sparelimit itself and no other package. Checked by hand on macOS, CI also runs Linux, and Windows is not tested.
 
 From the release file (the main way):
 
@@ -156,7 +166,7 @@ You do not need these to start. Open a group when you want it.
 | `sparelimit clients budget "Acme" monthly=400` / `sparelimit clients --check` | Budgets per client (daily, weekly, monthly), Claude Code, Codex and Gemini CLI together; `--check` exits 1 when a client is over. `sparelimit report --client "Acme" --with-budget` shows the budget in the client report. |
 | `sparelimit report --client "Acme"` | A client-ready page (print it to PDF): spend by week, by project and by agent (Claude Code, Codex and Gemini CLI) for one client from your rules. No prompts, paths or scripts; `--hide-projects` leaves project names out. |
 | `sparelimit clients` | Spend by client, from rules you write (`sparelimit clients add /path "Acme"` or `--contains=acme`): total, 30 days, 7 days, and the largest projects no rule covers yet. Matching is on the project's logged folder name. |
-| `sparelimit sync --dir <folder>` | One view across your devices. Writes one small file of totals (UTC day, account, model, token classes, list-price dollars; never prompts, paths, project names or code) into a folder your devices already share (iCloud Drive, Dropbox, Syncthing, a private git repository) and reads the other devices' files. Sparelimit sends nothing itself. A file that is damaged or from a newer version is skipped with a message. Tested with simulated devices only, not yet on two real machines. |
+| `sparelimit sync --dir <folder>` | One view across your devices. Writes one small file of totals (UTC day, account, model, token classes, list-price dollars, and this device's name with a random id; never prompts, paths, project names or code). The device name is the computer's host name unless you pass `--name="Laptop"`. The file goes into a folder your devices already share (iCloud Drive, Dropbox, Syncthing, a private git repository) and reads the other devices' files. Sparelimit sends nothing itself. A file that is damaged or from a newer version is skipped with a message. Tested with simulated devices only, not yet on two real machines. |
 | `sparelimit accounts` | Spend by Claude account on this machine, from your config folders (`CLAUDE_CONFIG_DIR`, `~/.claude-*`): sessions, total, last 7 days. Name an account with `sparelimit accounts label`. No email is read. Checked on one account only. |
 | `sparelimit codex` | What your Codex CLI sessions cost: tokens (exact as logged), dollars at list price (derived), by model and by day, and the plan limits Codex last reported. Coaching rules are not applied (they are Claude's). |
 | `sparelimit gemini [--json]` | What your Gemini CLI sessions cost (read from `~/.gemini/tmp`): spend by model and day, tokens, the largest sessions. A model missing from the price list is priced at the default and marked estimated. The coaching views are not applied. |
@@ -211,7 +221,7 @@ You do not need these to start. Open a group when you want it.
 | `sparelimit value --plan=<$/month> [--days=N] [--allowance=<$>] [--rate=<x>] [--json]` | What you used at list price against what your plan costs, and a labelled scenario of what a base-plus-pay-per-cost price would charge for the same usage. A scenario from the numbers you pass, not a quote. |
 | `sparelimit history [--days=N] [--json]` | Spend by week and by project over the last N days (default 30), and the causes that cost the most across your sessions (each on its own: they overlap and are never added up). |
 | `sparelimit adopt <habit>` / `sparelimit track` | Tell Sparelimit the day you started a habit; it compares the time before and after. |
-| `sparelimit rebuild` | Measures what comes back in the 10 responses after real shrinks (X15). |
+| `sparelimit rebuild` | Measures how much context is read again in the 10 responses after a conversation really shrank (a `/compact`, an automatic compaction or a `/clear`). It checks the assumption behind the "reset earlier" estimate. |
 | `sparelimit method [section]` | How every number is computed. Generated from the same constants the code uses, so it cannot drift. |
 
 </details>
