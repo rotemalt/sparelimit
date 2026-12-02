@@ -1,5 +1,6 @@
 /** The commands that read your history: replay, coach, digest, ledger, timeline and the rest. Split out of sparelimit.mjs (A11). */
 import { shareCheck } from "./share.mjs";
+import { readScoreHeadline } from "./score.mjs";
 import { afterReport } from "../count.mjs";
 import { shareDay, shareLedger, shareWeek } from "../shareview.mjs";
 import { breakdownEquation, breakdownFromTotals } from "../breakdown.mjs";
@@ -112,7 +113,9 @@ export const commands = {
     };
     console.log(`\n⚡ SPARELIMIT COACH: what to change, ranked by what it costs you`);
     console.log(`──────────────────────────────────────────────────────────────`);
-    console.log(`${card.sessions} sessions over ${card.weeks} weeks · ${usd(card.totalUSD)} at list price [derived]\n`);
+    console.log(`${card.sessions} sessions over ${card.weeks} weeks · ${usd(card.totalUSD)} at list price [derived]`);
+    const headline = readScoreHeadline();
+    console.log(headline ? `${headline}\n` : "");
     console.log(`MODELLED SAVINGS (each assumes you make the change; they overlap, so do not add them up)`);
     card.savings.forEach((h, i) => line(h, i + 1));
     console.log(`\nWHERE ELSE THE SPEND IS (spend in the area, not a saving: the most a habit could touch)`);
@@ -300,7 +303,8 @@ export const commands = {
     }
     const share = args.includes("--share");
     const week = share ? shareWeek(r.week) : r.week;
-    const out = args.includes("--json") ? JSON.stringify(week, null, 2) : renderWeekText(week);
+    const scoreLine = share || args.includes("--json") ? null : readScoreHeadline();
+    const out = args.includes("--json") ? JSON.stringify(week, null, 2) : (scoreLine ? `${scoreLine}\n` : "") + renderWeekText(week);
     console.log(out);
     if (share) shareCheck(out, "this summary");
     await afterReport({ entries: r.ledger.entries, ran: true, mayAsk: !share && !args.includes("--json") });

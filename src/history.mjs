@@ -10,11 +10,11 @@ import { projectLabel } from "./sources.mjs";
  */
 const DAY = 86400e3;
 const pad = (/** @type {number} */ n) => String(n).padStart(2, "0");
-const dayKey = (/** @type {number} */ t) => {
+export const dayKey = (/** @type {number} */ t) => {
   const d = new Date(t);
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 };
-const mondayKey = (/** @type {number} */ t) => {
+export const mondayKey = (/** @type {number} */ t) => {
   const d = new Date(t);
   return dayKey(new Date(d.getFullYear(), d.getMonth(), d.getDate() - ((d.getDay() + 6) % 7)).getTime());
 };

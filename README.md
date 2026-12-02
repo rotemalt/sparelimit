@@ -77,6 +77,7 @@ Dollars are **API-equivalent at list price**: what the same tokens would cost at
 - **On a subscription a saving is limit kept, not cash.** Dollars are API-equivalent at list price. They show how much of your limit was used, not what you were billed. Only someone billed by usage keeps cash.
 - **Every published number is one machine, one person, the first weeks of use.** The figures on the product page and the card are the author's own. They are not a forecast for you and not from other people. Most alerts were ignored, which is why the counted saving is small.
 - **Modelled savings are models.** The "could save" figures in replay, the coach and the card (for example about 11% if every long session had been reset at 60%) assume you would have acted and that the restart would have been clean. They are labelled estimated, and they are not in the ledger.
+- **The score is the author's yardstick, not a grade of your work.** It is the share of spend that did not go to a cold return or to a conversation carried past 60% of the window. The line and the two parts are the author's choices. A high score does not mean the work was cheap or good, and a short session scores 100 because it had no room to leak.
 
 ## Send your weekly summary
 
@@ -181,6 +182,7 @@ You do not need these to start. Open a group when you want it.
 
 | Command | What it does |
 | :--- | :--- |
+| `sparelimit score` | An efficiency score from 0 to 100 for this session, today, yesterday and the week: the share of spend that did not go to a cold return or to a conversation carried past 60% of the window. Estimated; not a grade of your work. `--json` and `--share` (days only) are there too. |
 | `sparelimit coach` | The habits that cost you the most, ranked by dollars at list price, each labelled exact, derived or estimated. |
 | `sparelimit digest` | A weekly summary with one focus for next week. |
 | `sparelimit setup` | The fixed starting context, itemised, and what to trim. |

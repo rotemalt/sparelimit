@@ -17,7 +17,7 @@ export const START = [
 /** Every command, grouped by the question it answers. @type {[string, string[]][]} */
 export const GROUPS = [
   ["See where it went", ["sparelimit (the live view)", "replay", "why", "timeline", "history", "files", "drains", "card", "serve (local dashboard)"]],
-  ["Know what to change", ["coach", "digest", "setup", "models", "delegate"]],
+  ["Know what to change", ["score", "coach", "digest", "setup", "models", "delegate"]],
   ["Stay inside the limit", ["plan", "calibrate", "budget", "policy", "playbooks", "act", "reset", "allow", "freeze", "muzzle", "watch"]],
   ["Check the proof", ["ledger", "efficacy", "adopt", "track", "rebuild", "value", "quota-fit", "method"]],
   ["Other agents", ["codex", "gemini", "cursor"]],

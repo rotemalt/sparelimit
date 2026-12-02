@@ -14,6 +14,7 @@ import { FREEZE } from "./freeze.mjs";
 import { MIN_RESPONSES, MIN_RELATIVE_CHANGE, HABITS } from "./adoption.mjs";
 import { MIN_CALIBRATION_PCT } from "./planestimate.mjs";
 import { TIMELINE } from "./sessiontimeline.mjs";
+import { SCORE, TIERS } from "./score.mjs";
 
 /**
  * The methodology, as data. `sparelimit method` prints it and scripts/build-methodology.mjs renders site/methodology.html from it; a test
@@ -37,7 +38,8 @@ export const NOT_CLAIMED = [
   { lead: "The plan-limit method assumes the earlier pace would have continued.", text: "It compares the " + LEDGER.rateMinutes + " minutes after an alert with the " + LEDGER.rateMinutes + " before and credits the difference, which assumes you would have kept spending at the earlier pace. On the author's machine, as of 2026-11-26, all three counted savings (USD 19.56 at list price) come from this method, so the headline figure rests on the weakest assumption in the ledger." },
   { lead: "On a subscription a saving is limit kept, not cash.", text: "Dollars are API-equivalent at list price. They show how much of your limit was used, not what you were billed. Only someone billed by usage keeps cash." },
   { lead: "Every published number is one machine, one person, the first weeks of use.", text: "The figures on the product page and the card are the author's own. They are not a forecast for you and not from other people. Most alerts were ignored, which is why the counted saving is small." },
-  { lead: "Modelled savings are models.", text: "The \"could save\" figures in replay, the coach and the card (for example about 11% if every long session had been reset at 60%) assume you would have acted and that the restart would have been clean. They are labelled estimated, and they are not in the ledger." }
+  { lead: "Modelled savings are models.", text: "The \"could save\" figures in replay, the coach and the card (for example about 11% if every long session had been reset at 60%) assume you would have acted and that the restart would have been clean. They are labelled estimated, and they are not in the ledger." },
+  { lead: "The score is the author's yardstick, not a grade of your work.", text: "It is the share of spend that did not go to a cold return or to a conversation carried past " + SCORE.linePct + "% of the window. The line and the two parts are the author's choices. A high score does not mean the work was cheap or good, and a short session scores 100 because it had no room to leak." }
 ];
 
 export const METHOD_DATE = "2026-11-05";
@@ -283,6 +285,22 @@ export const METHOD = {
         { table: { head: ["Habit", "Behaviour measured", "Smallest change that counts"], rows: Object.entries(HABITS).map(([id, h]) => [id, h.unit, `${h.minAbs.toLocaleString("en-US")} ${h.metric === "startMedian" ? "tokens" : h.metric === "coldPer100" ? "per 100" : "points"}`]) } },
         { p: "The start date is the one you declare with `sparelimit adopt`, else the first time the coach nudged about the habit, else the last 14 days are compared with the 14 before. Both periods need at least " + MIN_RESPONSES + " responses, and a change must be at least " + pct(MIN_RELATIVE_CHANGE) + " relative and at least the amount above. The verdicts are improved, worse, no clear change, too early (under 7 days) and not enough data." },
         { p: "**\"Improved\" means the behaviour moved the right way, not that the habit caused it.** The work differs between periods, so cost per 100 responses is shown beside the behaviour, and it can rise while the habit improves." }
+      ]
+    },
+    {
+      id: "score",
+      title: "The efficiency score",
+      blocks: [
+        { p: "`sparelimit score` gives a number from 0 to 100 for a session, a day and a week: the share of what the period cost that did **not** go to a cold return or to a conversation carried past " + SCORE.linePct + "% of the window. It is built from the per-response record of `sparelimit replay`, so a day or a week is cut exactly, response by response. Label: **estimated**." },
+        { code: "cold  = the lesser of the response's cost and its measured cold-return extra cost     (derived)\nover  = (cost - cold) x (1 - " + SCORE.linePct + " / context %)   for a main-thread response above " + SCORE.linePct + "% of the window, else 0   (estimated)\nscore = round(100 x (1 - sum(cold + over) / sum(cost)))" },
+        { ul: [
+          "**Why these two parts.** They are the two things Sparelimit alerts on while you work, they exist for every response, and each response's cost lands in at most one of them, so the parts can be added. Rework loops, subagents and file reads are left out: they overlap with these and with each other, which is why the coach never adds them up.",
+          "**The line** is the reset coach's own, " + SCORE.linePct + "% of the window. The `over` part assumes the cost of re-sending a conversation grows with its size and that a reset at the line would have been clean, which is why the score is estimated and not derived.",
+          "**Tiers:** " + TIERS.map(([min, name], i) => (i === 0 ? name + " at " + min + " or more" : i === TIERS.length - 1 ? name + " below " + TIERS[i - 1][0] : name + " from " + min)).join(", ") + ". The names are the author's.",
+          "**Under $" + SCORE.minUSD + " of spend a period is not scored** (shown as --): too little work to say anything. A short session scores 100 because it had no room to leak.",
+          "**Days and weeks** are the local calendar and weeks start on Monday. The week is the last 7 days; the best week is the best finished week of the last " + SCORE.bestOfWeeks + ", shown only when at least " + SCORE.minWeeksForBest + " of them could be scored.",
+          "**What it is not.** A grade of the work, or a statement that the rest of the spend was well spent. The score is not the ledger and never feeds it."
+        ] }
       ]
     },
     {
