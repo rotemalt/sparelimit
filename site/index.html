@@ -140,14 +140,31 @@ sparelimit replay --all</code></pre>
       <p class="truth">I ignored most of the alerts. Sparelimit can only save you something when you act on it, and most of the time I did not. That is the real number, and it is why the saving is small.</p>
       <p class="truth">Since then I added one short command, <code>sparelimit act</code>: it writes a handoff note and copies a prompt for a fresh conversation, so acting on a warning takes less work. I have not measured whether it changes how often I act.</p>
       <p class="muted">The counted saving is labelled <b>estimated</b> because it compares two stretches of work that may not be alike; the ledger says so itself. Dollars are at list price: on a subscription, a saving is limit you kept, not money back. <a href="methodology.html">How every number is worked out</a>. A counted saving is not proof that an alert caused it, and the rules are the author's own choices: <a href="methodology.html#does-not-claim">what Sparelimit does not claim</a>.</p>
-      <h3>Where my limit went, from 250 sessions read on 2026-11-26</h3>
+      <h3>Where my limit went, from 330 sessions read on 2026-12-02</h3>
       <table class="figures">
         <thead><tr><th scope="col">What</th><th scope="col">Number</th><th scope="col">How sure</th></tr></thead>
         <tbody>
-          <tr><th scope="row">Spend that was re-sending the whole conversation on every message (<code>sparelimit replay --all</code>)</th><td class="num">58%</td><td><span class="chip derived">derived</span></td></tr>
-          <tr><th scope="row">What starting fresh at 60% of the window would have saved: a model, not a result (range 8 to 13%)</th><td class="num">about 11%</td><td><span class="chip estimated">estimated</span></td></tr>
+          <tr><th scope="row">Spend that was re-sending the whole conversation on every message (<code>sparelimit replay --all</code>)</th><td class="num">54%</td><td><span class="chip derived">derived</span></td></tr>
+          <tr><th scope="row">What starting fresh at 60% of the window would have saved: a model, not a result (range 7 to 11%)</th><td class="num">about 10%</td><td><span class="chip estimated">estimated</span></td></tr>
         </tbody>
       </table>
+    </section>
+
+    <section id="score">
+      <h2>A score for the week.</h2>
+      <p><code>sparelimit score</code> gives one number from 0 to 100 for a session, a day and a week: the share of what you spent that did not leak. It counts four leaks, each of them something you can act on.</p>
+      <h3>My own last 7 days, read on 2026-12-02: 63 out of 100</h3>
+      <table class="figures">
+        <thead><tr><th scope="col">Where it went</th><th scope="col">Share of the week's spend</th><th scope="col">How sure</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Conversations carried past the line (60% of the window, at most 200k tokens)</th><td class="num">19%</td><td><span class="chip estimated">estimated</span></td></tr>
+          <tr><th scope="row">Coming back to a big conversation after the cache had gone cold</th><td class="num">11%</td><td><span class="chip derived">derived</span></td></tr>
+          <tr><th scope="row">A starting context heavier than a bare start</th><td class="num">7%</td><td><span class="chip estimated">estimated</span></td></tr>
+          <tr><th scope="row">The same edit or the same failing command again</th><td class="num">1%</td><td><span class="chip derived">derived</span></td></tr>
+        </tbody>
+      </table>
+      <p class="truth">63 is not a good week. Most of it is long conversations I did not restart, which is the thing this tool warns me about.</p>
+      <p class="muted">The score as a whole is labelled <b>estimated</b>. It is my yardstick, not a grade of the work: the line and the four parts are my choices, and a high score does not mean the work was cheap or good. <code>sparelimit card</code> makes a picture of yours with a short code, and <code>sparelimit score --vs=&lt;code&gt;</code> puts your week beside someone else's. <a href="methodology.html">How it is worked out</a>.</p>
     </section>
 
     <section id="faq">

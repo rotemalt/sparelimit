@@ -76,7 +76,7 @@ Dollars are **API-equivalent at list price**: what the same tokens would cost at
 - **The plan-limit method assumes the earlier pace would have continued.** It compares the 30 minutes after an alert with the 30 before and credits the difference, which assumes you would have kept spending at the earlier pace. On the author's machine, as of 2026-12-02, four of the nine counted savings (USD 43.24 of a net USD 37.24 at list price) come from this method, and the five measured the other way add up to a loss (USD -6.00), so the headline figure rests on the weakest assumption in the ledger.
 - **On a subscription a saving is limit kept, not cash.** Dollars are API-equivalent at list price. They show how much of your limit was used, not what you were billed. Only someone billed by usage keeps cash.
 - **Every published number is one machine, one person, the first weeks of use.** The figures on the product page and the card are the author's own. They are not a forecast for you and not from other people. Most alerts were ignored, which is why the counted saving is small.
-- **Modelled savings are models.** The "could save" figures in replay, the coach and the card (for example about 11% if every long session had been reset at 60%) assume you would have acted and that the restart would have been clean. They are labelled estimated, and they are not in the ledger.
+- **Modelled savings are models.** The "could save" figures in replay, the coach and the card (for example about 10% if every long session had been reset at 60%) assume you would have acted and that the restart would have been clean. They are labelled estimated, and they are not in the ledger.
 - **The score is the author's yardstick, not a grade of your work.** It is the share of spend that did not go to a cold return, to repeated edits or failing commands, to a heavy starting context or to a conversation carried past 60% of the window, at most 200k tokens. The line, the bare start of 40k tokens and the four parts are the author's choices. A high score does not mean the work was cheap or good, and a session of under 20 responses has no score of its own.
 
 ## Send your weekly summary
@@ -93,17 +93,17 @@ A dated comparison with CodeBurn, ccusage and Claude Code's own `/usage`, read f
 
 ## What it found on one machine
 
-These are the author's own numbers: 250 Claude Code sessions (including Claude Desktop agent-mode sessions), read on 2026-11-26. **Yours will differ.** Each comes from a command you can run on your own logs.
+These are the author's own numbers: 330 Claude Code sessions (including Claude Desktop agent-mode sessions), read on 2026-12-02. **Yours will differ.** Each comes from a command you can run on your own logs.
 
 | Finding | Number | Label | Command |
 | :--- | :--- | :--- | :--- |
-| Total spend, all sessions | $5,941.99 | derived | `sparelimit replay --all` |
-| Spend that was re-sending the conversation on every message | 58% ($3,447.54) | derived | `sparelimit replay --all` |
-| Of that, the fixed starting context (system prompt, tools, memory) | 10% of all spend ($599.35) | derived | `sparelimit replay --all` |
-| Coming back to a big conversation after the cache had gone cold | 221 times, $758.88 more than a warm cache | derived | `sparelimit replay --all` |
-| Saving if every long session had been reset at 60% of the window | about 11% of spend (range $495.96 to $753.74) | **estimated** | `sparelimit replay --all` |
+| Total spend, all sessions | $7,258.87 | derived | `sparelimit replay --all` |
+| Spend that was re-sending the conversation on every message | 54% ($3,927.81) | derived | `sparelimit replay --all` |
+| Of that, the fixed starting context (system prompt, tools, memory) | 10% of all spend ($722.31) | derived | `sparelimit replay --all` |
+| Coming back to a big conversation after the cache had gone cold | 259 times, $933.86 more than a warm cache | derived | `sparelimit replay --all` |
+| Saving if every long session had been reset at 60% of the window | about 10% of spend (range $527.61 to $807.97) | **estimated** | `sparelimit replay --all` |
 
-The 11% is a model, not a result: it assumes you would have reset at 60%, that the handoff is clean, and that about 25k tokens are read again afterwards. `sparelimit rebuild` measures that last assumption on real shrinks, and it is not yet supported as re-reads (see the methodology page). The reset advice the hook gives while you work speaks at 60% of the window, or at 200k tokens on a larger window, whichever is less.
+The 10% is a model, not a result: it assumes you would have reset at 60%, that the handoff is clean, and that about 25k tokens are read again afterwards. `sparelimit rebuild` measures that last assumption on real shrinks, and it is not yet supported as re-reads (see the methodology page). The reset advice the hook gives while you work speaks at 60% of the window, or at 200k tokens on a larger window, whichever is less.
 
 **How the totals were checked, once, on an earlier and smaller set (not repeated for the run above).** On 2026-11-05, before Desktop sessions were read, Sparelimit's total and ccusage 20.0.48's differed by 0.004% on the same 93 sessions ($4,601.06 against $4,600.87). On 2026-11-06, session by session against CodeBurn 0.9.27 on 116 sessions, the main threads differed by 0.03% ($4,391.16 against $4,389.85) and subagent spend by $0.03 ($530.30 against $530.27). Both are one machine, one account type (Pro) and one agent. CodeBurn books subagent spend under separate sessions, so the comparison adds them back.
 
