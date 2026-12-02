@@ -10,6 +10,7 @@ Add `--share` and the output keeps every number and drops what points at you: ex
 sparelimit week --share            # the weekly summary
 sparelimit ledger --share          # the savings ledger (add --json for the machine form)
 sparelimit card --share            # the picture and the page; --hide-dollars leaves the amounts out
+sparelimit score --share           # the score, days only
 ```
 
 Each one then runs the same check as `sparelimit safe-to-share` on its own output and says on stderr what it found. The output itself stays on stdout, so a JSON stays a JSON.
@@ -21,6 +22,8 @@ sparelimit safe-to-share output.txt
 ```
 
 It looks for home-folder paths, email addresses, session ids, exact times, credential shapes and names from your machine (your user name, your computer's name, your project folders). "Nothing found" does not mean safe in every way. Read the file yourself once.
+
+The card carries a short code such as `SL1-88-5-3-2026W49`. It holds four numbers and a week (the score, the share of spend that went to cold returns, the share past the 60% line, and the ISO week) and nothing else: no dollars, no day, no name. Anyone can read it, and `sparelimit score --vs=<code>` compares their own week with it on their machine.
 
 ## The rule for a screenshot
 

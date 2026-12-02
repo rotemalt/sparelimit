@@ -2,7 +2,11 @@
 import { shareCheck } from "./share.mjs";
 import { noLogsMessage } from "../emptystate.mjs";
 import { METHOD_FOOTER } from "../constants.mjs";
-import { SCORE, buildScore } from "../score.mjs";
+import fs from "node:fs";
+import path from "node:path";
+import { SCORE, buildScore, tierOf } from "../score.mjs";
+import { renderBadgeSvg } from "../card.mjs";
+import { decodeShare } from "../sharecode.mjs";
 import { clearScoreLock, writeScore } from "../scorecache.mjs";
 import { replayAll } from "../transcripts.mjs";
 
@@ -50,6 +54,35 @@ export function renderScoreText(s, { share = false } = {}) {
   return out.join("\n");
 }
 
+const CODE_HELP = "A code looks like SL1-88-5-3-2026W49: the score, the share of spend that went to cold returns, the share past the line, and the week. Copy it from a card.";
+
+/**
+ * Their week (decoded from a code) beside yours. Only the decoded numbers are printed, never the text that was typed.
+ * @param {{ score: number, coldPct: number, overPct: number, week: string }} theirs
+ * @param {ReturnType<typeof buildScore>["week"]} mine your last 7 days
+ */
+export function renderVs(theirs, mine) {
+  const out = ["\n⚡ SPARELIMIT SCORE: your last 7 days against a shared code  [estimated]", "──────────────────────────────────────────────────────────────"];
+  if (mine.score == null) return [...out, `The code says ${theirs.score} (${tierOf(theirs.score)}) for ${theirs.week}. Your last 7 days have under $${SCORE.minUSD} of spend, which is too little work to score.`, ""].join("\n");
+  const pct = (/** @type {number} */ x) => Math.round((100 * x) / mine.usd);
+  const myCold = pct(mine.coldUSD);
+  const myOver = pct(mine.overUSD);
+  const row = (/** @type {string} */ k, /** @type {string} */ a, /** @type {string} */ b) => `${k.padEnd(34)}${a.padStart(16)}${b.padStart(16)}`;
+  out.push(row("", `theirs ${theirs.week}`, "yours, 7 days"), row("Score", `${theirs.score} ${tierOf(theirs.score)}`, `${mine.score} ${mine.tier}`), row("Spent on cold returns (share)", `${theirs.coldPct}%`, `${myCold}%`), row("Spent past the line (share)", `${theirs.overPct}%`, `${myOver}%`), "");
+  const gap = theirs.score - mine.score;
+  if (gap <= 0) out.push(gap === 0 ? "You are level with this code." : `You are ${-gap} point${gap === -1 ? "" : "s"} ahead of this code.`);
+  else {
+    const coldGap = myCold - theirs.coldPct;
+    const overGap = myOver - theirs.overPct;
+    out.push(`You are ${gap} point${gap === 1 ? "" : "s"} behind this code.`);
+    if (coldGap <= 0 && overGap <= 0) out.push("Neither part is larger for you: the difference is rounding.");
+    else if (coldGap >= overGap) out.push(`Most of the gap is cold returns: ${myCold}% of your spend against ${theirs.coldPct}%. Before a break of an hour or more: \`sparelimit act\`.`);
+    else out.push(`Most of the gap is conversations carried past ${SCORE.linePct}% of the window: ${myOver}% of your spend against ${theirs.overPct}%. Start fresh near the line: \`sparelimit act\`.`);
+  }
+  out.push("", "Two weeks of two people are not like for like: the work, the models and the plan differ. The score is the author's yardstick, not a grade.", METHOD_FOOTER, "");
+  return out.join("\n");
+}
+
 /** @type {Record<string, (args: string[]) => Promise<void>>} */
 export const commands = {
   "__refresh-score": async () => {
@@ -65,6 +98,30 @@ export const commands = {
     if (!all) {
       console.error(noLogsMessage());
       process.exit(1);
+    }
+    const vs = args.find((a) => a === "--vs" || a.startsWith("--vs="));
+    if (vs) {
+      const theirs = decodeShare(vs.slice(5));
+      if (!theirs) {
+        console.error(CODE_HELP);
+        process.exit(1);
+      }
+      console.log(renderVs(theirs, buildScore(all.results).week));
+      return;
+    }
+    if (args.includes("--badge")) {
+      const w = buildScore(all.results).week;
+      if (w.score == null) {
+        console.error(`Your last 7 days have under $${SCORE.minUSD} of spend, which is too little work to score, so there is no badge yet.`);
+        process.exit(1);
+      }
+      const dir = path.resolve(args.find((a) => a.startsWith("--out="))?.slice(6) || process.cwd());
+      fs.mkdirSync(dir, { recursive: true });
+      const svg = renderBadgeSvg({ value: w.score, tier: /** @type {string} */ (w.tier) });
+      fs.writeFileSync(path.join(dir, "sparelimit-score.svg"), svg);
+      console.log(`✓ Wrote ${path.join(dir, "sparelimit-score.svg")}: your last 7 days, ${w.score} (${w.tier}, estimated). It holds the score and a tier, nothing else.\nTo show it in a README, put the file next to it and add this line:\n\n![sparelimit score](sparelimit-score.svg)\n\nThe badge is a picture of one day's figure and does not update itself. Run this again to refresh it.`);
+      if (args.includes("--share")) shareCheck(svg, "the badge");
+      return;
     }
     const days = Math.min(60, Math.max(1, Number(args.find((a) => a.startsWith("--days="))?.slice(7)) || 7));
     const s = buildScore(all.results, { days });

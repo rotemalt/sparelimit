@@ -22,7 +22,7 @@ export const GROUPS = [
   ["Check the proof", ["ledger", "efficacy", "adopt", "track", "rebuild", "value", "quota-fit", "method"]],
   ["Other agents", ["codex", "gemini", "cursor"]],
   ["Accounts, devices and clients", ["accounts", "sync", "clients", "report --client"]],
-  ["Share what you found", ["week", "safe-to-share <file>"]],
+  ["Share what you found", ["week", "score (--vs, --badge)", "safe-to-share <file>"]],
   ["The optional count (off unless you say yes)", ["count status", "count show", "count on", "count off"]],
   ["Set up", ["init", "doctor", "rule", "mcp", "status --json"]]
 ];

@@ -1,6 +1,7 @@
 /** The commands that read your history: replay, coach, digest, ledger, timeline and the rest. Split out of sparelimit.mjs (A11). */
 import { shareCheck } from "./share.mjs";
 import { readScoreHeadline } from "./score.mjs";
+import { buildScore } from "../score.mjs";
 import { afterReport } from "../count.mjs";
 import { shareDay, shareLedger, shareWeek } from "../shareview.mjs";
 import { breakdownEquation, breakdownFromTotals } from "../breakdown.mjs";
@@ -397,13 +398,15 @@ export const commands = {
       process.exit(1);
     }
     const habits = buildHabitCard(all.summary, { weeklyLimitUSD: fitLimits(loadCalibration().points).weeklyUSD });
-    const card = buildCard({ habits, spend: all.summary.spendBreakdownUSD, hideDollars: args.includes("--hide-dollars") });
+    const sc = buildScore(all.results);
+    const card = buildCard({ habits, spend: all.summary.spendBreakdownUSD, hideDollars: args.includes("--hide-dollars"), score: { week: sc.week, change: sc.change } });
     const outArg = args.find((a) => a.startsWith("--out="))?.slice(6);
     const dir = path.resolve(outArg || process.cwd());
     fs.mkdirSync(dir, { recursive: true });
     fs.writeFileSync(path.join(dir, "sparelimit-card.svg"), renderCardSvg(card));
     fs.writeFileSync(path.join(dir, "sparelimit-card.html"), renderCardHtml(card));
     console.log(`✓ Wrote ${path.join(dir, "sparelimit-card.svg")} (an image) and ${path.join(dir, "sparelimit-card.html")} (a page).`);
+    if (card.score) console.log(`The card leads with your score for the last 7 days, ${card.score.value} (${card.score.tier}, estimated), and carries the code ${card.score.code}. Someone else can compare their own week with \`sparelimit score --vs=${card.score.code}\`.`);
     console.log(`They hold totals, shares and labels only: no prompts, project names or paths.${card.hideDollars ? " Dollar amounts are left out." : " Add --hide-dollars to leave the amounts out."}`);
     if (args.includes("--share")) {
       for (const f of ["sparelimit-card.svg", "sparelimit-card.html"]) shareCheck(fs.readFileSync(path.join(dir, f), "utf8"), f);

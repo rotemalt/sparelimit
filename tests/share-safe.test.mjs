@@ -62,3 +62,19 @@ test("docs/SCREENSHOTS.md is there and carries the rule", () => {
   const t = fs.readFileSync(path.join(ROOT, "docs", "SCREENSHOTS.md"), "utf8");
   for (const must of [/full size/i, /solid block/i, /never blur/i, /never change a number/i, /command and the date/i, /dashboard/i]) assert.match(t, must);
 });
+
+test("sparelimit card --share with a score: the picture and the page carry the code and the scanner still finds nothing", () => {
+  const h = fs.mkdtempSync(path.join(os.tmpdir(), "sparelimit-share-score-"));
+  const proj = path.join(h, ".claude", "projects", "-Users-dana-secretproject");
+  fs.mkdirSync(proj, { recursive: true });
+  const lines = Array.from({ length: 6 }, (_, i) => JSON.stringify({ type: "assistant", sessionId: "33333333-3333-3333-3333-333333333333", timestamp: new Date(Date.now() - (10 - i) * 60e3).toISOString(), isSidechain: false, uuid: `a${i}`, requestId: `req_${i}`, message: { id: `msg_${i}`, model: "claude-sonnet-5-5", role: "assistant", content: [{ type: "text", text: "ok" }], usage: { input_tokens: 10, cache_creation_input_tokens: 2000, cache_read_input_tokens: 30_000_000, output_tokens: 500, cache_creation: { ephemeral_5m_input_tokens: 2000, ephemeral_1h_input_tokens: 0 } } } }));
+  fs.writeFileSync(path.join(proj, "s.jsonl"), lines.join("\n") + "\n");
+  const out = path.join(h, "card-out");
+  const r = spawnSync(process.execPath, [path.join(ROOT, "sparelimit.mjs"), "card", "--share", `--out=${out}`], { encoding: "utf8", timeout: 60000, cwd: h, env: { ...process.env, HOME: h, USERPROFILE: h, SPARELIMIT_HOME: path.join(h, ".sparelimit"), SPARELIMIT_NO_CACHE: "1", SPARELIMIT_NO_REFRESH: "1" } });
+  assert.equal(r.status, 0, r.stderr.slice(0, 300));
+  const svg = fs.readFileSync(path.join(out, "sparelimit-card.svg"), "utf8");
+  assert.match(svg, /My AI coding efficiency: \d+/);
+  assert.match(svg, /--vs=<tspan class="code">SL1-\d+-\d+-\d+-\d{4}W\d{2}<\/tspan>/);
+  for (const f of ["sparelimit-card.svg", "sparelimit-card.html"]) assert.deepEqual(scan(fs.readFileSync(path.join(out, f), "utf8"), { names: ["dana", "secretproject", os.userInfo().username] }), [], f);
+  assert.match(r.stdout, /carries the code SL1-/);
+});

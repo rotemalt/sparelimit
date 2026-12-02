@@ -301,7 +301,8 @@ export const METHOD = {
           "**Tiers:** " + TIERS.map(([min, name], i) => (i === 0 ? name + " at " + min + " or more" : i === TIERS.length - 1 ? name + " below " + TIERS[i - 1][0] : name + " from " + min)).join(", ") + ". The names are the author's.",
           "**Under $" + SCORE.minUSD + " of spend a period is not scored** (shown as --): too little work to say anything. A short session scores 100 because it had no room to leak.",
           "**Days and weeks** are the local calendar and weeks start on Monday. The week is the last 7 days; the best week is the best finished week of the last " + SCORE.bestOfWeeks + ", shown only when at least " + SCORE.minWeeksForBest + " of them could be scored.",
-          "**What it is not.** A grade of the work, or a statement that the rest of the spend was well spent. The score is not the ledger and never feeds it."
+          "**The share code** on a card, like `SL1-88-5-3-2026W49`, is the score, the share of the week's spend that went to cold returns, the share that went past the line (whole percents), and the ISO year and week. It holds no dollars, no day and no name, and it is read on your own machine: `sparelimit score --vs=<code>` puts your last 7 days beside it, and prints only the numbers it decoded. Two people's weeks are not like for like: the work, the models and the plan differ.",
+          "**What it is not.** A grade of the work, or a statement that the rest of the spend was well spent. The score is not the ledger and never feeds it. Nothing is unlocked by sharing it or by posting a card."
         ] }
       ]
     },
