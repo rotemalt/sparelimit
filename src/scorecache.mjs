@@ -79,7 +79,7 @@ export function scoreLineOnce({ now = Date.now() } = {}) {
   if (shown.day === dayKey(now)) return null;
   const s = cur.score;
   if (s?.best && s.best.weekStart === lastMonday(now) && shown.bestWeek !== s.best.weekStart) {
-    writeJsonAtomic(shownPath(), { day: dayKey(now), bestWeek: s.best.weekStart });
+    writeJsonAtomic(shownPath(), { ...shown, day: dayKey(now), bestWeek: s.best.weekStart });
     return `Best week of your last ${SCORE.bestOfWeeks}: ${s.best.score}. \`sparelimit card\` makes a picture of it.`;
   }
   if (s?.yesterday?.score == null) return null;
@@ -102,4 +102,23 @@ export function scoreForDigest({ now = Date.now() } = {}) {
 export function holdScoreToday(now = Date.now()) {
   const shown = readJson(shownPath(), {}) || {};
   if (shown.day !== dayKey(now)) writeJsonAtomic(shownPath(), { ...shown, day: dayKey(now) });
+}
+
+export const V2_NOTICE_DAYS = 14;
+export const V2_NOTICE = "This is score version 2. It counts more than version 1, so the numbers are lower: `sparelimit method score`.";
+
+/**
+ * The one line `sparelimit score` prints for the first 14 days after the upgrade to score version 2, or null. The date it was first seen is kept in
+ * score-shown.json beside the other things the score has said. Nothing here is sent anywhere.
+ * @param {{ now?: number }} [opts]
+ */
+export function scoreV2Notice({ now = Date.now() } = {}) {
+  const shown = readJson(shownPath(), {}) || {};
+  if (!shown.v2Since || !/^\d{4}-\d{2}-\d{2}$/.test(shown.v2Since)) {
+    writeJsonAtomic(shownPath(), { ...shown, v2Since: dayKey(now) });
+    return V2_NOTICE;
+  }
+  const since = new Date(shown.v2Since + "T12:00:00").getTime();
+  const days = Math.round((new Date(dayKey(now) + "T12:00:00").getTime() - since) / DAY);
+  return days >= 0 && days < V2_NOTICE_DAYS ? V2_NOTICE : null;
 }

@@ -172,3 +172,25 @@ test("the daily line names the largest of the four leaks and the one command tha
   assert.match(line({ start: 100_000, rr: 5 }), /Largest leak: the starting context \(\$\d+\); .*`sparelimit setup`\.$/);
   assert.match(line({}), /^Yesterday's score: 100, this week 100\. `sparelimit score`\.$/, "no leak: the plain line");
 });
+
+test("the version 2 notice is shown for the first 14 days after it is first seen, never in --share or --json, and keeps the other things the score remembers", async () => {
+  const { scoreV2Notice, V2_NOTICE } = await import("../src/scorecache.mjs");
+  tempSparelimitHome();
+  assert.match(V2_NOTICE, /^This is score version 2\. It counts more than version 1, so the numbers are lower: `sparelimit method score`\.$/);
+  assert.equal(scoreV2Notice({ now: NOW }), V2_NOTICE, "first seen");
+  assert.equal(JSON.parse(fs.readFileSync(path.join(process.env.SPARELIMIT_HOME, "score-shown.json"), "utf8")).v2Since, "2026-12-02");
+  assert.equal(scoreV2Notice({ now: NOW + 13 * 86400e3 }), V2_NOTICE, "day 13");
+  assert.equal(scoreV2Notice({ now: NOW + 14 * 86400e3 }), null, "day 14: over");
+  assert.equal(scoreV2Notice({ now: NOW + 60 * 86400e3 }), null);
+  // the best-week line writes the same file: it must not forget the date
+  tempSparelimitHome();
+  scoreV2Notice({ now: NOW });
+  const timeline = [ev(at(2026, 11, 25), 10, 0), ev(at(2026, 11, 18), 10, 2), ev(at(2026, 11, 11), 10, 3), ev(at(2026, 11, 4), 10, 4), ev(at(2026, 12, 1), 10, 1)];
+  writeScore(built(timeline), NOW);
+  assert.match(scoreLineOnce({ now: NOW }), /^Best week/);
+  assert.equal(JSON.parse(fs.readFileSync(path.join(process.env.SPARELIMIT_HOME, "score-shown.json"), "utf8")).v2Since, "2026-12-02");
+  for (const flag of ["--share", "--json"]) {
+    const r = spawnSync(process.execPath, [path.join(ROOT, "sparelimit.mjs"), "score", flag], { encoding: "utf8", env: { ...process.env, SPARELIMIT_HOME: fs.mkdtempSync(path.join(os.tmpdir(), "sl-notice-")), SPARELIMIT_NO_CACHE: "1" } });
+    assert.doesNotMatch(r.stdout, /score version 2/, flag);
+  }
+});

@@ -6,6 +6,17 @@ The ledger is the judge: it decides which alerts count as a saving. A judge that
 
 A test fails if a rule or number changes without a new version, if an earlier version's entry in `rules-lock.json` is changed, or if a version has no entry in this file.
 
+## Release 1.3.0 (not yet released)
+
+- The score is now version 2. **Every score, including past weeks, is lower than under version 1, because more is counted, not because anything got worse.** The share of spend that did not leak is now taken against four leaks instead of two: cold returns (the extra cost of the first message after a break long enough for the cache to expire), rework (the later calls in a rewrite loop of one file, and the later failures of a command that kept failing), the starting context (what a session carries above a bare start of 40k tokens before you type anything, re-sent on each message), and the tokens past the line. Each part takes from what is left of a response's cost, in that order, so nothing is counted twice. `sparelimit method score` has the formula, and the things left out on purpose (a charge for resetting, light subagents, model choice, and file reads that are already inside the past-the-line part).
+- Subagent threads are judged by the same line as the main conversation, and a session of under 20 responses has no score of its own ("too short to score"): its responses still count in its day and week. Before, a short session scored 100 only because it had no room to leak.
+- The line is 60% of the window, at most 200k tokens. The cap is there because 60% of a 1M window is 600k tokens, more than a standard window holds, so on a large window almost nothing would have counted. On a 200k window the line is still 120k.
+- The reset advice speaks at the same line (60% of the window or 200k tokens, whichever is less), so the score and the alert agree. That was already so in 1.2.0.
+- `sparelimit score` lists where the week's score went, largest first, with the dollars, the share of the week's spend and the command that acts on each. Under it, two things that are kept out of the number and labelled on their own: what low-risk work on Opus would cost one tier down (estimated, with the caution that quality is not measured), and the subagents that made three calls or fewer (derived). The daily hook line names the largest of the four leaks and its command.
+- Cards carry a code that starts with `SL2-`: the score, the shares of spend that went to cold returns, past the line, the starting context and rework, and the week. `sparelimit score --vs=<code>` compares like with like: an `SL2-` code with your version 2 week, an older `SL1-` code with your week under version 1, with a line saying it was made with the earlier score. It never compares across versions. For the first 14 days after the upgrade `sparelimit score` says that the numbers are lower and why.
+- The replay's per-response record now holds each response's share of rework, so cached replays are rebuilt once. The modelled "could save" figures are unchanged.
+- The ledger's rules are unchanged: still rules version 1.
+
 ## Release 1.2.1 (released 2026-12-02)
 
 - A fix to 1.2.0's plan calibration. A single fresh reading after a long gap was outvoted by the old ones, because three recent readings were needed before the old ones were dropped. Now, with fewer than three readings within seven days of the newest, the readings within 21 days of the newest are used, so one new reading after a plan change replaces the stale ones.

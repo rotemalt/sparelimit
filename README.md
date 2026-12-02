@@ -10,7 +10,7 @@ Runs on your machine. No account, no API key, and nothing is sent unless you swi
 ## Try it in two minutes
 
 ```bash
-npm install -g https://github.com/rotemalt/sparelimit/releases/download/v1.2.1/sparelimit-1.2.1.tgz
+npm install -g https://github.com/rotemalt/sparelimit/releases/download/v1.3.0/sparelimit-1.3.0.tgz
 sparelimit replay --all   # where your limit went: reads the logs you already have, nothing to set up
 ```
 
@@ -114,7 +114,7 @@ Node 20 or newer (the test suite passes on 20, 22 and 26 here, and CI runs 20, 2
 From the release file (the main way):
 
 ```bash
-npm install -g https://github.com/rotemalt/sparelimit/releases/download/v1.2.1/sparelimit-1.2.1.tgz
+npm install -g https://github.com/rotemalt/sparelimit/releases/download/v1.3.0/sparelimit-1.3.0.tgz
 ```
 
 From the source:

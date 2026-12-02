@@ -7,7 +7,7 @@ import path from "node:path";
 import { SCORE, buildScore, buildWeekV1, lineText, tierOf } from "../score.mjs";
 import { renderBadgeSvg } from "../card.mjs";
 import { decodeShare } from "../sharecode.mjs";
-import { clearScoreLock, writeScore } from "../scorecache.mjs";
+import { clearScoreLock, scoreV2Notice, writeScore } from "../scorecache.mjs";
 import { replayAll } from "../transcripts.mjs";
 
 const usd = (/** @type {number} */ n) => `$${Math.round(n).toLocaleString("en-US")}`;
@@ -177,7 +177,7 @@ export const commands = {
       if (share) shareCheck(out, "this score");
       return;
     }
-    const out = renderScoreText(s, { share, besideScore: share ? null : besideFrom(all.summary) });
+    const out = renderScoreText(s, { share, besideScore: share ? null : besideFrom(all.summary), notice: share ? null : scoreV2Notice() });
     console.log(out);
     if (share) shareCheck(out, "this score");
   }
