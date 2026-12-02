@@ -8,68 +8,68 @@
     {
       "id": "alerts",
       "text": "Alerts that fired",
-      "value": 186,
+      "value": 188,
       "unit": "alerts",
       "label": "derived"
     },
     {
       "id": "acted-on",
       "text": "Alerts acted on",
-      "value": 8,
+      "value": 9,
       "unit": "alerts",
       "label": "derived"
     },
     {
       "id": "ignored",
       "text": "Alerts ignored",
-      "value": 142,
+      "value": 143,
       "unit": "alerts",
       "label": "derived"
     },
     {
       "id": "acted-on-rate",
       "text": "Acted on, out of the alerts where acting or not could be told",
-      "value": 5,
+      "value": 6,
       "unit": "percent",
       "label": "derived"
     },
     {
       "id": "counted-saving",
       "text": "Counted saving",
-      "value": 34.64,
+      "value": 37.24,
       "unit": "USD at list price",
       "label": "estimated"
     },
     {
       "id": "ignored-predicted",
       "text": "What the ignored alerts predicted, which was not saved",
-      "value": 344.06,
+      "value": 347.86,
       "unit": "USD at list price",
       "label": "estimated"
     }
   ],
   "breakdown": {
-    "total": 186,
+    "total": 188,
     "parts": [
       {
         "id": "counted",
         "word": "counted",
-        "n": 8
+        "n": 9
       },
       {
         "id": "ignored",
         "word": "ignored",
-        "n": 142
+        "n": 143
       },
       {
         "id": "unsettled",
         "word": "unsettled",
-        "n": 33
+        "n": 34
       },
       {
         "id": "pending",
         "word": "pending",
-        "n": 2
+        "n": 1
       },
       {
         "id": "stopped",
@@ -82,7 +82,7 @@
   "notCounted": [
     {
       "id": "ignored",
-      "n": 142,
+      "n": 143,
       "text": "you did not act on the alert, so nothing was saved"
     },
     {
@@ -92,12 +92,12 @@
     },
     {
       "id": "no-data",
-      "n": 33,
+      "n": 34,
       "text": "the logs could not settle it (too little spending to compare, or the alert did not apply)"
     },
     {
       "id": "pending",
-      "n": 2,
+      "n": 1,
       "text": "too recent to judge: the window after the alert is not over"
     }
   ],

@@ -6,7 +6,7 @@ The ledger is the judge: it decides which alerts count as a saving. A judge that
 
 A test fails if a rule or number changes without a new version, if an earlier version's entry in `rules-lock.json` is changed, or if a version has no entry in this file.
 
-## Release 1.3.0 (not yet released)
+## Release 1.3.0 (released 2026-12-02)
 
 - The score is now version 2. **Every score, including past weeks, is lower than under version 1, because more is counted, not because anything got worse.** The share of spend that did not leak is now taken against four leaks instead of two: cold returns (the extra cost of the first message after a break long enough for the cache to expire), rework (the later calls in a rewrite loop of one file, and the later failures of a command that kept failing), the starting context (what a session carries above a bare start of 40k tokens before you type anything, re-sent on each message), and the tokens past the line. Each part takes from what is left of a response's cost, in that order, so nothing is counted twice. `sparelimit method score` has the formula, and the things left out on purpose (a charge for resetting, light subagents, model choice, and file reads that are already inside the past-the-line part).
 - Subagent threads are judged by the same line as the main conversation, and a session of under 20 responses has no score of its own ("too short to score"): its responses still count in its day and week. Before, a short session scored 100 only because it had no room to leak.
