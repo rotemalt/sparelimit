@@ -13,7 +13,7 @@ Rotem Alt publishes Sparelimit. Write to rotem.alt.verarail@gmail.com about anyt
 
 - The session logs your coding agent already writes on your disk (Claude Code, including the Desktop app's agent sessions; Codex CLI; Gemini CLI; Cursor's chat database; Antigravity in part). These logs can hold your prompts, your code, file paths and other people's information.
 - Account details your agent keeps locally, when you use the account views: a one-way hash of the account or organisation id, the organisation name and the plan type. The email address is never read.
-- The plan-usage record the Claude Desktop app keeps, when you ask for it.
+- The plan-usage record the Claude Desktop app keeps, when you ask for it: each time with `sparelimit plan --app` or `sparelimit calibrate --from-app`, or once with `sparelimit calibrate --auto`, after which `sparelimit plan` reads it until you run `sparelimit calibrate --auto=off`.
 
 ## What the tool writes, all on your machine
 

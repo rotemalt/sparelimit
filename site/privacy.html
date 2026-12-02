@@ -24,7 +24,7 @@ p,li{color:var(--muted)} p{margin:0 0 12px} li{margin:0 0 6px} code{font:15px ui
 <ul>
 <li>The session logs your coding agent already writes on your disk (Claude Code, including the Desktop app's agent sessions; Codex CLI; Gemini CLI; Cursor's chat database; Antigravity in part). These logs can hold your prompts, your code, file paths and other people's information.</li>
 <li>Account details your agent keeps locally, when you use the account views: a one-way hash of the account or organisation id, the organisation name and the plan type. The email address is never read.</li>
-<li>The plan-usage record the Claude Desktop app keeps, when you ask for it.</li>
+<li>The plan-usage record the Claude Desktop app keeps, when you ask for it: each time with <code>sparelimit plan --app</code> or <code>sparelimit calibrate --from-app</code>, or once with <code>sparelimit calibrate --auto</code>, after which <code>sparelimit plan</code> reads it until you run <code>sparelimit calibrate --auto=off</code>.</li>
 </ul>
 <h2>What the tool writes, all on your machine</h2>
 

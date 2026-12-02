@@ -20,7 +20,7 @@ test("the numbers on the product page are the published numbers: same rows, noth
 
 test("the page offers nothing to pay for, shows no old plans, no testimonials and loads nothing from outside", () => {
   const html = page();
-  assert.doesNotMatch(html, /5%|charg|pricing|subscribe/i);
+  assert.doesNotMatch(html, /(?<!\d)5% of|charg|pricing|subscribe/i); // a fee, not a measured rate: the acted-on rate can be 5%
   assert.match(html, /nothing to pay/);
   assert.match(html, /nothing leaves your computer/i);
   assert.doesNotMatch(html, /\$79|\$99|\$20|per seat|Individual|Team and agency|early access/i, "the old plans and prices are gone");

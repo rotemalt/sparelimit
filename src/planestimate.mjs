@@ -101,13 +101,33 @@ export function addCalibrationPoint({ at, fivePct, weeklyPct, weeklyResetMs, eve
 
 /** Limits in API-equivalent dollars: the median of spend/percent over calibration points (percent >= 15 only). */
 export const MIN_CALIBRATION_PCT = 15;
+/**
+ * A plan can change (an upgrade, or the provider moving a limit), and points taken under the old one would hold the estimate there for good.
+ * So when at least `minRecent` points lie within `recentDays` of the newest one, only those are used; otherwise all of them. A limit whose
+ * newest point is over `staleDays` old is called out by `sparelimit plan`.
+ */
+export const CALIBRATION = { recentDays: 7, minRecent: 3, staleDays: 21 };
 /** @param {CalibrationPoint[]} points */
 export function fitLimits(points) {
-  const ratio = (/** @type {"spendFive" | "spendWeek"} */ key, /** @type {"fivePct" | "weeklyPct"} */ pctKey) => points.filter((p) => (p[pctKey] ?? 0) >= MIN_CALIBRATION_PCT && (p[key] ?? 0) > 0).map((p) => /** @type {number} */ (p[key]) / (/** @type {number} */ (p[pctKey]) / 100));
-  const f = ratio("spendFive", "fivePct");
-  const w = ratio("spendWeek", "weeklyPct");
+  const pick = (/** @type {"spendFive" | "spendWeek"} */ key, /** @type {"fivePct" | "weeklyPct"} */ pctKey) => {
+    const ok = points.filter((p) => (p[pctKey] ?? 0) >= MIN_CALIBRATION_PCT && (p[key] ?? 0) > 0);
+    const newest = ok.reduce((n, p) => Math.max(n, Date.parse(p.at) || 0), 0);
+    const recent = ok.filter((p) => (Date.parse(p.at) || 0) >= newest - CALIBRATION.recentDays * 86400e3);
+    const used = recent.length >= CALIBRATION.minRecent ? recent : ok;
+    return { ratios: used.map((p) => /** @type {number} */ (p[key]) / (/** @type {number} */ (p[pctKey]) / 100)), newest: newest ? new Date(newest).toISOString() : null };
+  };
+  const five = pick("spendFive", "fivePct");
+  const week = pick("spendWeek", "weeklyPct");
+  const f = five.ratios;
+  const w = week.ratios;
   const spread = (/** @type {number[]} */ a) => (a.length > 1 ? { min: Math.min(...a), max: Math.max(...a) } : null);
-  return { fiveHourUSD: median(f), weeklyUSD: median(w), fiveHourPoints: f.length, weeklyPoints: w.length, fiveHourSpread: spread(f), weeklySpread: spread(w) };
+  return { fiveHourUSD: median(f), weeklyUSD: median(w), fiveHourPoints: f.length, weeklyPoints: w.length, fiveHourSpread: spread(f), weeklySpread: spread(w), fiveHourNewest: five.newest, weeklyNewest: week.newest };
+}
+
+/** The limits whose newest calibration point is over CALIBRATION.staleDays old: [{ window, days }]. @param {ReturnType<typeof fitLimits>} limits */
+export function staleLimits(limits, now = Date.now()) {
+  const age = (/** @type {string | null} */ iso) => (iso ? Math.floor((now - Date.parse(iso)) / 86400e3) : null);
+  return /** @type {{ window: string, days: number }[]} */ ([["5-hour", age(limits.fiveHourNewest)], ["weekly", age(limits.weeklyNewest)]].filter(([, d]) => d != null && /** @type {number} */ (d) > CALIBRATION.staleDays).map(([window, days]) => ({ window, days })));
 }
 
 /** Estimated plan usage right now, from logs only (labelled "estimated": calibrated on a few screenshots, other surfaces not counted). */

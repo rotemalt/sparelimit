@@ -73,3 +73,30 @@ test("with no activity in the current window the 5-hour estimate is 0%, and with
   assert.equal(estimatePlanUsage({ now: utc(5, 20), events, calibration: { points: [] } }).fiveHour, null);
   assert.equal(spendIn(events, 0, utc(5, 2)), 5);
 });
+
+test("recent calibration points win: after a plan change the old points no longer hold the limit, and a lone recent point does not decide alone", async () => {
+  const { CALIBRATION, staleLimits } = await import("../src/planestimate.mjs");
+  const pt = (at, fivePct, spendFive) => ({ at, fivePct, weeklyPct: null, weeklyResetMs: null, spendFive, spendWeek: null });
+  const old = [pt("2026-09-01T10:00:00.000Z", 50, 10), pt("2026-09-03T10:00:00.000Z", 50, 12)]; // limits of 20 and 24
+  const one = fitLimits([...old, pt("2026-11-24T10:00:00.000Z", 50, 50)]);
+  assert.equal(one.fiveHourPoints, 3, "one recent point is not enough: all are used");
+  const two = fitLimits([...old, pt("2026-11-20T10:00:00.000Z", 50, 50), pt("2026-11-22T10:00:00.000Z", 50, 55), pt("2026-11-25T10:00:00.000Z", 50, 60)]);
+  assert.equal(two.fiveHourPoints, CALIBRATION.minRecent);
+  assert.equal(two.fiveHourUSD, 110, "the median of 100 and 120, not pulled down by September");
+  assert.equal(two.fiveHourNewest, "2026-11-25T10:00:00.000Z");
+  const now = Date.parse("2026-11-25T10:00:00.000Z");
+  assert.deepEqual(staleLimits(two, now + (CALIBRATION.staleDays - 1) * 86400e3), []);
+  assert.deepEqual(staleLimits(two, now + (CALIBRATION.staleDays + 2) * 86400e3), [{ window: "5-hour", days: CALIBRATION.staleDays + 2 }]);
+});
+
+test("importing the app's readings: only samples the events cover and not yet stored are added, and a window with no spend is not counted", async () => {
+  const { importAppSamples } = await import("../src/desktopplan.mjs");
+  const t0 = Date.parse("2026-11-20T10:00:00.000Z");
+  const events = [{ t: t0, cost: 5 }];
+  const calls = [];
+  const add = (p) => (calls.push(p.at), { spendFive: p.at === t0 + 60e3 ? 5 : 0 });
+  const samples = [{ t: t0 - 86400e3, fiveHourPct: 40 }, { t: t0 + 60e3, fiveHourPct: 30 }, { t: t0 + 120e3, fiveHourPct: 31 }, { t: t0 + 180e3, fiveHourPct: 32 }];
+  const n = importAppSamples({ samples, events, account: "/x", have: new Set([new Date(t0 + 120e3).toISOString()]), add });
+  assert.deepEqual(calls, [t0 + 60e3, t0 + 180e3]);
+  assert.equal(n, 1);
+});

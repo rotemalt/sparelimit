@@ -89,3 +89,19 @@ export function checkAgainstLogs(samples, events) {
     confidence: scored.length >= 10 ? "measured against the app's own figures" : `a small check (${scored.length} sample${scored.length === 1 ? "" : "s"}); treat as indicative`
   };
 }
+
+/**
+ * Add the app's usable five-hour samples as calibration points (what `sparelimit calibrate --from-app` and `--auto` do). Only samples the
+ * given events cover are used, so a sample from before the logs that were read is not stored with a spend of zero. Returns how many were added.
+ * @param {{ samples: { t: number, fiveHourPct: number }[], events: { t: number, cost: number }[], account: string, have?: Set<string>, add: (p: any) => { spendFive: number } }} p
+ */
+export function importAppSamples({ samples, events, account, have = new Set(), add }) {
+  const first = events.reduce((n, e) => Math.min(n, e.t), Infinity);
+  let added = 0;
+  for (const sm of samples) {
+    if (sm.t < first || have.has(new Date(sm.t).toISOString())) continue;
+    const pt = add({ at: sm.t, fivePct: sm.fiveHourPct, weeklyPct: null, weeklyResetMs: null, events, account });
+    if (pt.spendFive > 0) added++;
+  }
+  return added;
+}

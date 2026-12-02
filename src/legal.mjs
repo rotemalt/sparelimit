@@ -20,7 +20,7 @@ export const PRIVACY = {
     { h: "What the tool reads", ul: [
       "The session logs your coding agent already writes on your disk (Claude Code, including the Desktop app's agent sessions; Codex CLI; Gemini CLI; Cursor's chat database; Antigravity in part). These logs can hold your prompts, your code, file paths and other people's information.",
       "Account details your agent keeps locally, when you use the account views: a one-way hash of the account or organisation id, the organisation name and the plan type. The email address is never read.",
-      "The plan-usage record the Claude Desktop app keeps, when you ask for it."
+      "The plan-usage record the Claude Desktop app keeps, when you ask for it: each time with `sparelimit plan --app` or `sparelimit calibrate --from-app`, or once with `sparelimit calibrate --auto`, after which `sparelimit plan` reads it until you run `sparelimit calibrate --auto=off`."
     ] },
     { h: "What the tool writes, all on your machine", ul: [
       "A folder `~/.sparelimit`: your settings, the log of the warnings it showed, caches of numbers, session ids, project folder paths, tool names and warning messages. The caches hold no prompt text.",

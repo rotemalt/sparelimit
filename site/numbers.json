@@ -1,6 +1,6 @@
 {
   "format": "sparelimit-numbers/1",
-  "as_of": "2026-11-26",
+  "as_of": "2026-12-02",
   "scope": "one machine, one person, first weeks of use",
   "rules_version": 1,
   "period": "everything on that machine up to",
@@ -8,63 +8,63 @@
     {
       "id": "alerts",
       "text": "Alerts that fired",
-      "value": 96,
+      "value": 186,
       "unit": "alerts",
       "label": "derived"
     },
     {
       "id": "acted-on",
       "text": "Alerts acted on",
-      "value": 3,
+      "value": 8,
       "unit": "alerts",
       "label": "derived"
     },
     {
       "id": "ignored",
       "text": "Alerts ignored",
-      "value": 72,
+      "value": 142,
       "unit": "alerts",
       "label": "derived"
     },
     {
       "id": "acted-on-rate",
       "text": "Acted on, out of the alerts where acting or not could be told",
-      "value": 4,
+      "value": 5,
       "unit": "percent",
       "label": "derived"
     },
     {
       "id": "counted-saving",
       "text": "Counted saving",
-      "value": 19.56,
+      "value": 34.64,
       "unit": "USD at list price",
       "label": "estimated"
     },
     {
       "id": "ignored-predicted",
       "text": "What the ignored alerts predicted, which was not saved",
-      "value": 147.59,
+      "value": 344.06,
       "unit": "USD at list price",
       "label": "estimated"
     }
   ],
   "breakdown": {
-    "total": 96,
+    "total": 186,
     "parts": [
       {
         "id": "counted",
         "word": "counted",
-        "n": 3
+        "n": 8
       },
       {
         "id": "ignored",
         "word": "ignored",
-        "n": 72
+        "n": 142
       },
       {
         "id": "unsettled",
         "word": "unsettled",
-        "n": 18
+        "n": 33
       },
       {
         "id": "pending",
@@ -82,7 +82,7 @@
   "notCounted": [
     {
       "id": "ignored",
-      "n": 72,
+      "n": 142,
       "text": "you did not act on the alert, so nothing was saved"
     },
     {
@@ -92,7 +92,7 @@
     },
     {
       "id": "no-data",
-      "n": 18,
+      "n": 33,
       "text": "the logs could not settle it (too little spending to compare, or the alert did not apply)"
     },
     {

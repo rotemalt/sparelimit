@@ -23,14 +23,14 @@ test("what Sparelimit does not claim: the README and the methodology page carry 
 
 test("the statements say the things the plan requires", () => {
   const all = NOT_CLAIMED.map((c) => `${c.lead} ${c.text}`).join("\n");
-  for (const must of [/not proof of cause/, /author's choices|author wrote/, /assumes the earlier pace would have continued/, /all three counted savings/, /limit kept, not cash/, /one machine, one person/i]) assert.match(all, must);
+  for (const must of [/not proof of cause/, /author's choices|author wrote/, /assumes the earlier pace would have continued/, /four of the eight counted savings/, /limit kept, not cash/, /one machine, one person/i]) assert.match(all, must);
 });
 
 test("the plan-limit statement matches the data it describes: the counted savings in the published numbers all come from one method, as stated", () => {
   const n = JSON.parse(read("site", "numbers.json"));
   const counted = n.breakdown.parts.find((p) => p.id === "counted").n;
-  assert.equal(counted, 3, "the statement says all three; if the count on the card changed, say so in NOT_CLAIMED and date it");
-  assert.equal(n.as_of, "2026-11-26", "the statement is dated 2026-11-26; update both when the numbers are refreshed");
+  assert.equal(counted, 8, "the statement says four of the eight; if the count on the card changed, say so in NOT_CLAIMED and date it");
+  assert.equal(n.as_of, "2026-12-02", "the statement is dated 2026-12-02; update both when the numbers are refreshed");
 });
 
 test("public pages make no claim of proof, of first place or of certainty", () => {

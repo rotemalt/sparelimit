@@ -1,8 +1,8 @@
 /** Plan-limit commands: calibration, the plan view, budgets and policy presets. Split out of sparelimit.mjs (A11). */
 import { METHOD_FOOTER } from "../constants.mjs";
 import { PRESETS, mergePolicy } from "../policy.mjs";
-import { addCalibrationPoint, estimatePlanUsage, fitLimits, loadCalibration, loadRecentEvents, parseResetSpec } from "../planestimate.mjs";
-import { checkAgainstLogs, desktopPlanPath, readDesktopPlanSamples, usableFiveHour } from "../desktopplan.mjs";
+import { addCalibrationPoint, estimatePlanUsage, fitLimits, loadCalibration, loadRecentEvents, parseResetSpec, staleLimits } from "../planestimate.mjs";
+import { checkAgainstLogs, desktopPlanPath, importAppSamples, readDesktopPlanSamples, usableFiveHour } from "../desktopplan.mjs";
 import { checkBudgets } from "../budget.mjs";
 import { configPath, readJson, writeJsonAtomic } from "../state.mjs";
 import { describeWindow } from "../plan.mjs";
@@ -31,7 +31,15 @@ export const commands = {
     const five = arg("five");
     const weekly = arg("weekly");
     const account = pickAccount(args);
-    if (args.includes("--from-app")) {
+    const auto = args.find((a) => a === "--auto" || a.startsWith("--auto="));
+    if (auto) {
+      const on = auto !== "--auto=off";
+      const cfg = readJson(configPath(), {}) || {};
+      writeJsonAtomic(configPath(), { ...cfg, plan: { ...(cfg.plan || {}), autoCalibrate: on } });
+      console.log(on ? "✓ From now on `sparelimit plan` reads the plan percentages the Claude Desktop app recorded on this machine and uses the new ones as calibration points. Read-only, nothing is sent. Switch off: `sparelimit calibrate --auto=off`." : "✓ Switched off: the app's record is read only when you run `sparelimit calibrate --from-app` or `sparelimit plan --app`.");
+      if (!on) return;
+    }
+    if (args.includes("--from-app") || auto) {
       const samples = usableFiveHour(readDesktopPlanSamples());
       if (!samples.length) {
         console.log(`No usable samples in the Claude Desktop app's plan-usage file (${desktopPlanPath()}). Use \`sparelimit calibrate --five=...\` with what the app shows.`);
@@ -40,12 +48,7 @@ export const commands = {
       const all = replayAll();
       const events = all ? all.results.flatMap((r) => r.timeline.map((/** @type {any} */ e) => ({ t: e.t, cost: e.cost }))) : [];
       const have = new Set(loadCalibration({ account }).points.map((/** @type {any} */ p) => p.at));
-      let added = 0;
-      for (const sm of samples) {
-        if (have.has(new Date(sm.t).toISOString())) continue;
-        const pt = addCalibrationPoint({ at: sm.t, fivePct: sm.fiveHourPct, weeklyPct: null, weeklyResetMs: null, events, account });
-        if (pt.spendFive > 0) added++;
-      }
+      const added = importAppSamples({ samples, events, account, have, add: addCalibrationPoint });
       const lim = fitLimits(loadCalibration({ account }).points);
       console.log(`✓ Read ${samples.length} five-hour samples from the app's own record (between 15% and 95%); ${added} added as calibration points (the rest were already there, or the logs show no spend in that window).`);
       console.log(`Estimated 5-hour limit now: ≈ $${lim.fiveHourUSD?.toFixed(0) ?? "?"} of API-equivalent usage from ${lim.fiveHourPoints} points. The weekly figure is not imported: the app's weekly resets do not fall on a fixed 7 days, so no reset moment can be anchored from them.`);
@@ -130,6 +133,12 @@ export const commands = {
     }
     const account = pickAccount(args);
     const events = await loadRecentEvents({ account });
+    // asked for once with `sparelimit calibrate --auto`: new readings from the app's own record become calibration points (default account only: they are its readings)
+    if (readJson(configPath(), {})?.plan?.autoCalibrate === true && account === currentConfigDir() && !process.env.CLAUDE_CONFIG_DIR) {
+      const have = new Set(loadCalibration({ account }).points.map((/** @type {any} */ p) => p.at));
+      const n = importAppSamples({ samples: usableFiveHour(readDesktopPlanSamples()), events, account, have, add: addCalibrationPoint });
+      if (n) console.log(`${n} new reading${n === 1 ? "" : "s"} from the app's own record added as calibration.`);
+    }
     const est = estimatePlanUsage({ events, calibration: loadCalibration({ account }) });
     if (!est.limits.fiveHourUSD && !est.limits.weeklyUSD) {
       console.log("No calibration yet. Run once, with the numbers your app shows:\n  sparelimit calibrate --five=60 --weekly=85 --weekly-reset=\"fri 14:00\"");
@@ -141,6 +150,7 @@ export const commands = {
     console.log(`──────────────────────────────────────────────────────────────`);
     console.log(`5-hour: ${describeWindow("5h", est.fiveHour) || "no activity in the current window"}`);
     console.log(`Weekly: ${describeWindow("7d", est.weekly) || "give --weekly-reset when calibrating to enable"}`);
+    for (const s of staleLimits(est.limits)) console.log(`The ${s.window} limit was last calibrated ${s.days} days ago. If your plan or its limits changed since, this figure is off: type in what the app shows now (\`sparelimit calibrate\`), or let it follow the Desktop app's own readings (\`sparelimit calibrate --auto\`).`);
     console.log(`${dim}Limits used: 5-hour ≈ $${est.limits.fiveHourUSD?.toFixed(0)}, weekly ≈ $${est.limits.weeklyUSD?.toFixed(0) ?? "?"} of API-equivalent usage. Other surfaces (claude.ai chat, Cowork) also use your plan, so the real figure may be higher.${off}\n${METHOD_FOOTER}\n`);
     return;
   },
