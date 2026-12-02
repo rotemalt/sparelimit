@@ -6,6 +6,12 @@ The ledger is the judge: it decides which alerts count as a saving. A judge that
 
 A test fails if a rule or number changes without a new version, if an earlier version's entry in `rules-lock.json` is changed, or if a version has no entry in this file.
 
+## Release 1.2.1 (released 2026-12-02)
+
+- A fix to 1.2.0's plan calibration. A single fresh reading after a long gap was outvoted by the old ones, because three recent readings were needed before the old ones were dropped. Now, with fewer than three readings within seven days of the newest, the readings within 21 days of the newest are used, so one new reading after a plan change replaces the stale ones.
+- The optional count's two addresses now belong to the 1.2.1 release, as the rule says.
+- The ledger's rules are unchanged: still rules version 1.
+
 ## Release 1.2.0 (released 2026-12-02)
 
 - The price list is refreshed (2026-12-02) and now has `claude-fable-5-2` and `claude-mythos-5-2`. Before, their responses were priced at the default model's rates and marked estimated, which understated them.
