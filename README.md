@@ -77,7 +77,7 @@ Dollars are **API-equivalent at list price**: what the same tokens would cost at
 - **On a subscription a saving is limit kept, not cash.** Dollars are API-equivalent at list price. They show how much of your limit was used, not what you were billed. Only someone billed by usage keeps cash.
 - **Every published number is one machine, one person, the first weeks of use.** The figures on the product page and the card are the author's own. They are not a forecast for you and not from other people. Most alerts were ignored, which is why the counted saving is small.
 - **Modelled savings are models.** The "could save" figures in replay, the coach and the card (for example about 11% if every long session had been reset at 60%) assume you would have acted and that the restart would have been clean. They are labelled estimated, and they are not in the ledger.
-- **The score is the author's yardstick, not a grade of your work.** It is the share of spend that did not go to a cold return or to a conversation carried past 60% of the window, at most 200k tokens. The line and the two parts are the author's choices. A high score does not mean the work was cheap or good, and a short session scores 100 because it had no room to leak.
+- **The score is the author's yardstick, not a grade of your work.** It is the share of spend that did not go to a cold return, to repeated edits or failing commands, to a heavy starting context or to a conversation carried past 60% of the window, at most 200k tokens. The line, the bare start of 40k tokens and the four parts are the author's choices. A high score does not mean the work was cheap or good, and a session of under 20 responses has no score of its own.
 
 ## Send your weekly summary
 
