@@ -4,7 +4,7 @@
  * number. `hideDollars` shows shares only (for a client or a post where the amounts are private).
  */
 import { INSTALL_URL } from "./constants.mjs";
-import { SCORE, tierOf } from "./score.mjs";
+import { lineText, tierOf } from "./score.mjs";
 import { encodeShare } from "./sharecode.mjs";
 
 const esc = (/** @type {any} */ t) => String(t).replace(/[&<>"']/g, (c) => /** @type {Record<string, string>} */ ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -82,7 +82,7 @@ export function renderCardSvg(/** @type {any} */ c) {
 <text x="60" y="${y.ask2}" class="cmd">sparelimit score --vs=<tspan class="code">${esc(sc.code)}</tspan></text>
 `
     : "";
-  const scoreNote = sc ? `<text x="60" y="${y.f3}" class="cap">The score is estimated: the share of spend that did not go to a cold return or to a conversation past ${SCORE.linePct}% of the window.</text>\n` : "";
+  const scoreNote = sc ? `<text x="60" y="${y.f3}" class="cap">Estimated: the share of spend not lost to a cold return or to a conversation past ${lineText()}.</text>\n` : "";
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} 630" width="${W}" height="630" role="img" aria-label="${esc(aria)}">
 <style>text{font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;fill:${COLORS.fg}}.h{font-size:44px;font-weight:700}.sub{font-size:22px;fill:${COLORS.muted}}.cap{font-size:18px;fill:${COLORS.muted}}.pc{font-size:38px;font-weight:700;fill:${COLORS.blue}}.ch{font-size:22px}.sec{font-size:16px;letter-spacing:.12em;fill:${COLORS.muted}}.cmd{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:17px}.code{fill:${COLORS.green};font-weight:700}</style>
 <rect width="${W}" height="630" fill="${COLORS.bg}"/>

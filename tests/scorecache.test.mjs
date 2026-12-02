@@ -14,7 +14,7 @@ import { ROOT, fixture, tempSparelimitHome } from "./helpers.mjs";
 
 const at = (y, m, d, h = 12) => new Date(y, m - 1, d, h).getTime();
 const NOW = at(2026, 12, 2, 15); // a Wednesday
-const ev = (t, cost, coldUSD = 0) => ({ t, cost, side: false, pct: 30, coldUSD });
+const ev = (t, cost, coldUSD = 0) => ({ t, cost, side: false, ctx: 30_000, rr: 1, coldUSD });
 const weeksBack = (n) => Array.from({ length: n }, (_, i) => ev(at(2026, 12, 2 - 7 * (i + 1) - 1), 10, 1 + i));
 // this week and last week, plus `weeks` finished weeks before
 const built = (timeline) => buildScore([{ end: "x", responses: timeline.length, timeline }], { now: NOW });

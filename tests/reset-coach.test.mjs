@@ -48,9 +48,25 @@ test("reset coach: second level at 80%, silent below 60%, for small savings, for
   assert.equal(resetAdvice({ now: NOW, tail: "" }), null);
 });
 
-test("reset coach: a conversation that passed 200k is measured against the 1M window, like the replay", () => {
-  const a = resetAdvice({ now: NOW, tail: climb(300_000) });
-  assert.equal(a, null, "30% of a 1M window is below the threshold");
+// a conversation that grew past 200k (so a 1M window is assumed) and was then compacted down to `to`
+const shrunk = (to) => climb(260_000, 5) + asst(1, to) + "\n";
+
+test("reset coach: on a 1M window the line is 200k tokens, not 600k: silent at 150k, speaks at 250k, second level at 267k", () => {
+  assert.equal(resetAdvice({ now: NOW, tail: shrunk(150_000) }), null, "150k is under the cap");
+  const a = resetAdvice({ now: NOW, tail: climb(250_000) });
+  assert.equal(a.level, 1);
+  assert.equal(a.evidence.windowTokens, 1_000_000);
+  assert.match(a.message, /~250k tokens \(25% of the window\)/);
+  assert.equal(resetAdvice({ now: NOW, tail: climb(266_000) }).level, 1);
+  assert.equal(resetAdvice({ now: NOW, tail: climb(268_000) }).level, 2, "the second level is capped in the same proportion: 200k x 80 / 60");
+  assert.equal(resetAdvice({ now: NOW, tail: climb(300_000), config: { resetAtTokens: null } }), null, "no cap: 30% of the window is under the line");
+  assert.equal(resetAdvice({ now: NOW, tail: climb(300_000), config: { resetAtTokens: 400_000 } }), null, "a looser cap of the owner's choosing");
+  assert.ok(resetAdvice({ now: NOW, tail: climb(300_000), config: { resetAtTokens: 100_000 } }));
+});
+
+test("reset coach: on a 200k window the cap changes nothing (60% of it is 120k)", () => {
+  assert.equal(resetAdvice({ now: NOW, tail: climb(110_000) }), null);
+  assert.equal(resetAdvice({ now: NOW, tail: climb(140_000) }).level, 1);
 });
 
 // ---- through the hook
@@ -74,6 +90,16 @@ test("hook: reset advice reaches the user once per level, again after an hour, a
   assert.match(JSON.parse(prompt(file(climb(140_000, 1 - 140)), NOW + 140 * 60e3).stdout).systemMessage, /70%/, "after a reset the first level speaks again");
   const rows = fs.readFileSync(auditPath(), "utf8").trim().split("\n").map((l) => JSON.parse(l));
   assert.ok(rows.filter((r) => r.kind === "coach" && r.rule === "context.reset").length >= 4);
+});
+
+test("hook: on a 1M window the advice speaks once per level at 200k and 267k, and is re-armed after a shrink", () => {
+  tempSparelimitHome();
+  assert.equal(prompt(file(shrunk(150_000)), NOW, "m1").stdout, "", "silent at 150k");
+  assert.match(JSON.parse(prompt(file(climb(250_000)), NOW + 11 * 60e3, "m1").stdout).systemMessage, /~250k tokens/);
+  assert.equal(prompt(file(climb(250_000, 1 - 12)), NOW + 12 * 60e3, "m1").stdout, "", "same level: not repeated");
+  assert.match(JSON.parse(prompt(file(climb(300_000, 1 - 23)), NOW + 23 * 60e3, "m1").stdout).systemMessage, /~300k tokens/, "next level speaks");
+  assert.equal(prompt(file(shrunk(150_000)), NOW + 35 * 60e3, "m1").stdout, "", "shrunk: silent, and re-armed");
+  assert.match(JSON.parse(prompt(file(climb(250_000, 1 - 36)), NOW + 36 * 60e3, "m1").stdout).systemMessage, /~250k tokens/, "speaks again after the shrink");
 });
 
 test("hook: no double message when the status line already warns that the context is full, and the cold-cache advice wins", () => {

@@ -62,15 +62,15 @@ const scored = (o = {}) => card({ score: { week, change: 6 }, ...o });
 
 test("with a score the card leads with it, says tier, period and change, and carries a code that decodes to the same numbers", () => {
   const c = scored();
-  assert.deepEqual([c.score.value, c.score.tier, c.score.change, c.score.label], [88, "tidy", 6, "estimated"]);
+  assert.deepEqual([c.score.value, c.score.tier, c.score.change, c.score.label], [88, "lean", 6, "estimated"]);
   assert.deepEqual(decodeShare(c.score.code), { score: 88, coldPct: 5, overPct: 3, week: c.score.code.slice(-7) });
   const svg = renderCardSvg(c);
   assert.match(svg, /My AI coding efficiency: 88/);
-  assert.match(svg, /tidy · the last 7 days · 6 points above the week before · estimated/);
-  assert.match(svg, /aria-label="My AI coding efficiency score: 88, tidy, estimated/);
+  assert.match(svg, /lean · the last 7 days · 6 points above the week before · estimated/);
+  assert.match(svg, /aria-label="My AI coding efficiency score: 88, lean, estimated/);
   assert.match(svg, new RegExp(`sparelimit score --vs=<tspan class="code">${c.score.code}</tspan>`));
   assert.ok(svg.includes(`npm install -g ${INSTALL_URL}`));
-  assert.match(renderCardHtml(c), /<title>My AI coding efficiency: 88 \(tidy\)<\/title>/);
+  assert.match(renderCardHtml(c), /<title>My AI coding efficiency: 88 \(lean\)<\/title>/);
   assert.match(svg, /THE SPLIT/);
 });
 

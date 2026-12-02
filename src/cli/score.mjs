@@ -4,7 +4,7 @@ import { noLogsMessage } from "../emptystate.mjs";
 import { METHOD_FOOTER } from "../constants.mjs";
 import fs from "node:fs";
 import path from "node:path";
-import { SCORE, buildScore, tierOf } from "../score.mjs";
+import { SCORE, buildScore, lineText, tierOf } from "../score.mjs";
 import { renderBadgeSvg } from "../card.mjs";
 import { decodeShare } from "../sharecode.mjs";
 import { clearScoreLock, writeScore } from "../scorecache.mjs";
@@ -49,7 +49,7 @@ export function renderScoreText(s, { share = false } = {}) {
   out.push(line("This week", s.week, s.change == null ? "" : `${s.change >= 0 ? "+" : ""}${s.change} on the week before`));
   out.push(`${`Last ${s.days.length} days`.padEnd(18)}   ${s.days.map((d) => num(d.score)).join(" ")}        (-- is a day with too little work to score)`);
   if (s.biggestLeak === "cold") out.push(`Largest leak this week: ${s.week.coldReturns} cold returns, ${usd(s.week.coldUSD)}. Before a break of an hour or more: \`sparelimit act\`.`);
-  else if (s.biggestLeak === "over") out.push(`Largest leak this week: ${s.week.responsesOverLine} responses past ${SCORE.linePct}% of the window, ${usd(s.week.overUSD)}. Start fresh near the line: \`sparelimit act\`.`);
+  else if (s.biggestLeak === "over") out.push(`Largest leak this week: ${s.week.responsesOverLine} responses past the line (${lineText()}), ${usd(s.week.overUSD)}. Start fresh near the line: \`sparelimit act\`.`);
   out.push("", s.note, METHOD_FOOTER, "");
   return out.join("\n");
 }
@@ -77,7 +77,7 @@ export function renderVs(theirs, mine) {
     out.push(`You are ${gap} point${gap === 1 ? "" : "s"} behind this code.`);
     if (coldGap <= 0 && overGap <= 0) out.push("Neither part is larger for you: the difference is rounding.");
     else if (coldGap >= overGap) out.push(`Most of the gap is cold returns: ${myCold}% of your spend against ${theirs.coldPct}%. Before a break of an hour or more: \`sparelimit act\`.`);
-    else out.push(`Most of the gap is conversations carried past ${SCORE.linePct}% of the window: ${myOver}% of your spend against ${theirs.overPct}%. Start fresh near the line: \`sparelimit act\`.`);
+    else out.push(`Most of the gap is conversations carried past the line (${lineText()}): ${myOver}% of your spend against ${theirs.overPct}%. Start fresh near the line: \`sparelimit act\`.`);
   }
   out.push("", "Two weeks of two people are not like for like: the work, the models and the plan differ. The score is the author's yardstick, not a grade.", METHOD_FOOTER, "");
   return out.join("\n");

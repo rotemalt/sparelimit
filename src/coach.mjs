@@ -8,7 +8,7 @@ import { loadCalibration, fitLimits } from "./planestimate.mjs";
  * be cheaper to start fresh with a short handoff than to resume. Measured on 93 real sessions: 192 such cold-cache messages cost
  * $489 = 10.6% of spend, 8.7% of it after breaks over an hour.
  */
-export const COACH_DEFAULTS = { enabled: true, breakMinUSD: 0.5, minContextTokens: 50_000, deliver: "both", handoffTokens: 4_000, rebuildTokens: 25_000, resetAtPct: 60, resetMinSavingUSD: 0.25, resetHorizonMessages: 100 };
+export const COACH_DEFAULTS = { enabled: true, breakMinUSD: 0.5, minContextTokens: 50_000, deliver: "both", handoffTokens: 4_000, rebuildTokens: 25_000, resetAtPct: 60, resetAtTokens: 200_000, resetMinSavingUSD: 0.25, resetHorizonMessages: 100 };
 
 /** Read the last `bytes` of a (possibly large) transcript without loading all of it. */
 export function readTail(/** @type {string} */ file, bytes = 400_000) {
@@ -116,7 +116,11 @@ export function resetAdvice({ now = Date.now(), tail, pricing = loadPricing(), c
   const maxInput = pricing.models[model.key]?.maxInput || 200_000;
   const windowTokens = turn.maxCtx > 200_000 ? maxInput : Math.min(maxInput, 200_000); // same rule as replay: a 1M window is assumed only once a conversation has passed 200k
   const pct = (turn.ctx / windowTokens) * 100;
-  if (pct < cfg.resetAtPct) return null;
+  // the line is a share of the window, capped in tokens (null: no cap): 200k is the whole of a standard window, so a conversation past it is
+  // larger than a standard window could hold at all, however large the window it runs in
+  const cap = Number.isFinite(cfg.resetAtTokens) && cfg.resetAtTokens > 0 ? cfg.resetAtTokens : Infinity;
+  const line = Math.min((cfg.resetAtPct / 100) * windowTokens, cap);
+  if (turn.ctx < line) return null;
   const ttlMs = turn.ttl === "5m" ? 5 * 60e3 : 3600e3;
   if (now - turn.t > ttlMs + 10_000) return null; // cold cache: coldCacheAdvice speaks instead
 
@@ -133,7 +137,7 @@ export function resetAdvice({ now = Date.now(), tail, pricing = loadPricing(), c
 
   const limit = fitLimits(calibration.points).fiveHourUSD;
   const pctOfLimit = limit ? (savingUSD / limit) * 100 : null;
-  const level = pct >= cfg.resetAtPct + 20 ? 2 : 1;
+  const level = turn.ctx >= Math.min(((cfg.resetAtPct + 20) / 100) * windowTokens, (cap * (cfg.resetAtPct + 20)) / cfg.resetAtPct) ? 2 : 1;
   const message =
     `Your conversation is ~${fmtK(turn.ctx)} tokens (${Math.round(pct)}% of the window) and every message re-reads all of it. ` +
     `Claude Code only compacts near 95%; starting fresh now with a short handoff would save about ${usd(savingUSD)} over the next ~${messagesLeft} messages${pctOfLimit != null ? ` (about ${pctOfLimit < 1 ? "<1" : Math.round(pctOfLimit)}% of your 5-hour limit)` : ""} [estimated]. ` +
