@@ -79,7 +79,10 @@ test("recent calibration points win: after a plan change the old points no longe
   const pt = (at, fivePct, spendFive) => ({ at, fivePct, weeklyPct: null, weeklyResetMs: null, spendFive, spendWeek: null });
   const old = [pt("2026-09-01T10:00:00.000Z", 50, 10), pt("2026-09-03T10:00:00.000Z", 50, 12)]; // limits of 20 and 24
   const one = fitLimits([...old, pt("2026-11-24T10:00:00.000Z", 50, 50)]);
-  assert.equal(one.fiveHourPoints, 3, "one recent point is not enough: all are used");
+  assert.equal(one.fiveHourPoints, 1, "one fresh reading after a long gap replaces the stale ones");
+  assert.equal(one.fiveHourUSD, 100);
+  const near = fitLimits([pt("2026-11-10T10:00:00.000Z", 50, 10), pt("2026-11-24T10:00:00.000Z", 50, 50)]);
+  assert.equal(near.fiveHourPoints, 2, "a point two weeks older is not stale yet: both are used");
   const two = fitLimits([...old, pt("2026-11-20T10:00:00.000Z", 50, 50), pt("2026-11-22T10:00:00.000Z", 50, 55), pt("2026-11-25T10:00:00.000Z", 50, 60)]);
   assert.equal(two.fiveHourPoints, CALIBRATION.minRecent);
   assert.equal(two.fiveHourUSD, 110, "the median of 100 and 120, not pulled down by September");

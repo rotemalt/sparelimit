@@ -103,7 +103,8 @@ export function addCalibrationPoint({ at, fivePct, weeklyPct, weeklyResetMs, eve
 export const MIN_CALIBRATION_PCT = 15;
 /**
  * A plan can change (an upgrade, or the provider moving a limit), and points taken under the old one would hold the estimate there for good.
- * So when at least `minRecent` points lie within `recentDays` of the newest one, only those are used; otherwise all of them. A limit whose
+ * So when at least `minRecent` points lie within `recentDays` of the newest one, only those are used; otherwise the points within `staleDays`
+ * of the newest, so a single fresh reading after a long gap replaces the old ones instead of being outvoted by them. A limit whose
  * newest point is over `staleDays` old is called out by `sparelimit plan`.
  */
 export const CALIBRATION = { recentDays: 7, minRecent: 3, staleDays: 21 };
@@ -113,7 +114,8 @@ export function fitLimits(points) {
     const ok = points.filter((p) => (p[pctKey] ?? 0) >= MIN_CALIBRATION_PCT && (p[key] ?? 0) > 0);
     const newest = ok.reduce((n, p) => Math.max(n, Date.parse(p.at) || 0), 0);
     const recent = ok.filter((p) => (Date.parse(p.at) || 0) >= newest - CALIBRATION.recentDays * 86400e3);
-    const used = recent.length >= CALIBRATION.minRecent ? recent : ok;
+    // too few recent ones: fall back to every point that is not stale next to the newest, so one fresh reading after a long gap is not outvoted by old ones
+    const used = recent.length >= CALIBRATION.minRecent ? recent : ok.filter((p) => (Date.parse(p.at) || 0) >= newest - CALIBRATION.staleDays * 86400e3);
     return { ratios: used.map((p) => /** @type {number} */ (p[key]) / (/** @type {number} */ (p[pctKey]) / 100)), newest: newest ? new Date(newest).toISOString() : null };
   };
   const five = pick("spendFive", "fivePct");
