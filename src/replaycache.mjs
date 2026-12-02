@@ -12,8 +12,8 @@ import { readJson, writeJsonAtomic, stateDir } from "./state.mjs";
  */
 const SRC = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.join(SRC, "..");
-export const CACHE_VERSION = 3;
-const CODE = ["replay.mjs", "analyze.mjs", "pricing.mjs", "policy.mjs", "delegation.mjs", "models.mjs", "schema.mjs", "rates.mjs", "adapters/index.mjs", "adapters/claude-code.mjs"].map((f) => path.join(SRC, f));
+export const CACHE_VERSION = 4;
+const CODE = ["replay.mjs", "rework.mjs", "analyze.mjs", "pricing.mjs", "policy.mjs", "delegation.mjs", "models.mjs", "schema.mjs", "rates.mjs", "adapters/index.mjs", "adapters/claude-code.mjs"].map((f) => path.join(SRC, f));
 const DATA = ["pricing.snapshot.json", "pricing.overrides.json"].map((f) => path.join(ROOT, "data", f));
 
 const stat = (/** @type {any} */ f) => {

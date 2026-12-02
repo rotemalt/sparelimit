@@ -37,3 +37,15 @@ test("a response with several calls shares its cost between them, and the why en
   const why = buildWhy({ totalCostUSD: 100, rework: { ...r, failingRepeats: [{ tool: "Bash", times: 3, costUSD: 4 }], failingRepeatUSD: 4 } });
   assert.deepEqual(why.causes.map((c) => c.id).sort(), ["rework.edits", "rework.failing"]);
 });
+
+test("perResponse puts the repeat dollars on the responses that made them, and adds up to the two totals", () => {
+  const side = { cost: 7, ev: { isSidechain: true, calls: [{ name: "Edit", sig: "s", file: "/p/a.js" }] } };
+  const events = [edit("/p/a.js"), side, idle(), edit("/p/a.js", 2), edit("/p/a.js", 3), edit("/p/a.js", 4), bash("Bash:1", true), bash("Bash:1", true, 5), bash("Bash:1", true, 6)];
+  const r = findRework(events);
+  assert.equal(r.perResponse.length, events.length, "one entry per input entry");
+  assert.deepEqual(r.perResponse, [0, 0, 0, 2, 3, 4, 0, 5, 6]);
+  assert.equal(r.perResponse[1], 0, "a side thread carries none");
+  const sum = r.perResponse.reduce((n, x) => n + x, 0);
+  assert.equal(Math.round(sum * 100) / 100, Math.round((r.rewriteLoopUSD + r.failingRepeatUSD) * 100) / 100);
+  assert.deepEqual(findRework([edit("/p/a.js"), idle()]).perResponse, [0, 0]);
+});

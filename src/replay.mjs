@@ -264,6 +264,7 @@ export function replaySession(session, { policy = { budget: { sessionWarnUSD: nu
     }
     if (family(x.key) === "opus") opusToSonnetDelta += Math.max(0, x.cost - priceEvent(x.ev, pricing, "claude-sonnet-5-5").cost);
   }
+  const { perResponse: reworkByResponse, ...rework } = findRework(priced);
   const earlier = modelEarlierReset(main, windowTokens);
   const earlierLow = modelEarlierReset(main, windowTokens, { rebuildTokens: REPLAY.rebuildLowSaving });
   const earlierHigh = modelEarlierReset(main, windowTokens, { rebuildTokens: REPLAY.rebuildHighSaving });
@@ -273,8 +274,8 @@ export function replaySession(session, { policy = { budget: { sessionWarnUSD: nu
     agent: session.agent,
     project: session.projectDir || (session.transcriptPath ? String(session.transcriptPath).replace(/[\\/][^\\/]*$/, "") : null),
     // per-response facts for period reports and adoption tracking (large: opt-in): when, cost, side thread, context % of the window (main thread only),
-    // expensive model, task type, the extra cost of a cold-cache return, tokens by class [input, cache read, cache write, output], the cache-read price in dollars per million tokens, context tokens, tool calls that came back as errors, and which subagent
-    ...(withEvents ? { timeline: priced.map((x) => ({ t: new Date(x.ev.ts).getTime(), cost: x.cost, side: !!x.ev.isSidechain, pct: x.ev.isSidechain ? null : Math.round((x.ev.context / windowTokens) * 1000) / 10, exp: /opus|fable/.test(x.key), type: taskType(x.ev), coldUSD: x.coldUSD || 0, rr: x.rates.cacheRead, tok: [x.ev.usage.input, x.ev.usage.cacheRead, x.ev.usage.cacheWrite5m + x.ev.usage.cacheWrite1h, x.ev.usage.output], ctx: x.ev.context, errs: (x.ev.calls || []).filter((c) => c.res && c.res.startsWith("!")).length, agent: x.ev.agentId || null })) } : {}),
+    // expensive model, task type, the extra cost of a cold-cache return, tokens by class [input, cache read, cache write, output], the cache-read price in dollars per million tokens, its share of rework in dollars, context tokens, tool calls that came back as errors, and which subagent
+    ...(withEvents ? { timeline: priced.map((x, i) => ({ t: new Date(x.ev.ts).getTime(), cost: x.cost, side: !!x.ev.isSidechain, pct: x.ev.isSidechain ? null : Math.round((x.ev.context / windowTokens) * 1000) / 10, exp: /opus|fable/.test(x.key), type: taskType(x.ev), coldUSD: x.coldUSD || 0, rr: x.rates.cacheRead, rw: reworkByResponse[i], tok: [x.ev.usage.input, x.ev.usage.cacheRead, x.ev.usage.cacheWrite5m + x.ev.usage.cacheWrite1h, x.ev.usage.output], ctx: x.ev.context, errs: (x.ev.calls || []).filter((c) => c.res && c.res.startsWith("!")).length, agent: x.ev.agentId || null })) } : {}),
     start: priced[0].ev.ts,
     end: priced[priced.length - 1].ev.ts,
     durationMin: Math.round(totalActive / 60e3),
@@ -305,7 +306,7 @@ export function replaySession(session, { policy = { budget: { sessionWarnUSD: nu
     breaks: { messages: breaks.messages, over60min: breaks.over60min, resumeUSD: round(breaks.resumeUSD), freshUSD: round(breaks.freshUSD), savingUSD: round(Math.max(0, breaks.resumeUSD - breaks.freshUSD)), extraVsWarmUSD: round(breaks.extraUSD), confidence: "estimated: the fresh-start cost assumes a short handoff and about 25k tokens re-read" },
     models: modelReport(priced, pricing),
     delegation: { ...fanOutReport(priced, total), verbose: verbose.map((v) => ({ ...v, carryUSD: round(v.carryUSD) })) },
-    rework: findRework(priced),
+    rework,
     files: [...fileReads.entries()].sort((a, b) => b[1].carryUSD - a[1].carryUSD).slice(0, 15).map(([file, f]) => ({ file, reads: f.reads, wholeReads: f.wholeReads, tokens: Math.round(f.tokens), largestReadTokens: Math.round(f.largest), carryUSD: round(f.carryUSD) })),
     sidechainUSD: round(sidechainUSD),
     byTrigger: Object.fromEntries(Object.entries(byTrigger).map(([k, v]) => [k, { responses: v.responses, usd: round(v.usd) }])),
