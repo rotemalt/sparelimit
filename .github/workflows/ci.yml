@@ -3,6 +3,9 @@ name: CI
 # Linux covers every supported Node; macOS (the platform with the desktop-only code) runs one version.
 on:
   push:
+    # branches only: a release tag points at a commit that was already tested on its branch, and a second run at the same moment
+    # competes with the first for the one macOS runner (GitHub cancels a job no runner picks up within 15 minutes)
+    branches: ["**"]
     paths-ignore: ["site/**", "docs/**", "**/*.md"]
   pull_request:
     paths-ignore: ["site/**", "docs/**", "**/*.md"]
