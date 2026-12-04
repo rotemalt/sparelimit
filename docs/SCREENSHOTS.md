@@ -9,7 +9,7 @@ Add `--share` and the output keeps every number and drops what points at you: ex
 ```bash
 sparelimit week --share            # the weekly summary
 sparelimit ledger --share          # the savings ledger (add --json for the machine form)
-sparelimit card --share            # the picture and the page; --hide-dollars leaves the amounts out
+sparelimit card --share            # the picture and the page; dollar amounts are left out unless you add --with-dollars
 sparelimit score --share           # the score, days only
 ```
 

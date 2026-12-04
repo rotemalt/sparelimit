@@ -4,6 +4,6 @@
  * one-byte file attached to the release on GitHub, and GitHub keeps a download count for it. A new release means new addresses.
  */
 export const COUNT_ADDRESSES = Object.freeze({
-  "opted-in": "https://github.com/rotemalt/sparelimit/releases/download/v1.3.2/count-opted-in",
-  saving: "https://github.com/rotemalt/sparelimit/releases/download/v1.3.2/count-saving"
+  "opted-in": "https://github.com/rotemalt/sparelimit/releases/download/v1.3.3/count-opted-in",
+  saving: "https://github.com/rotemalt/sparelimit/releases/download/v1.3.3/count-saving"
 });

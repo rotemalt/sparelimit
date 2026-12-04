@@ -1,7 +1,7 @@
 import os from "node:os";
 import path from "node:path";
 
-export const VERSION = "1.3.2";
+export const VERSION = "1.3.3";
 /** Where the release file is: the card says how to install, and the README line is checked against this. */
 export const INSTALL_URL = `https://github.com/rotemalt/sparelimit/releases/download/v${VERSION}/sparelimit-${VERSION}.tgz`;
 /** The public privacy page, named in the optional-count offer. */

@@ -63,6 +63,26 @@ test("docs/SCREENSHOTS.md is there and carries the rule", () => {
   for (const must of [/full size/i, /solid block/i, /never blur/i, /never change a number/i, /command and the date/i, /dashboard/i]) assert.match(t, must);
 });
 
+test("sparelimit card leaves dollar amounts out by default and shows them only with --with-dollars", () => {
+  const h = fs.mkdtempSync(path.join(os.tmpdir(), "sparelimit-share-dollars-"));
+  const proj = path.join(h, ".claude", "projects", "-Users-dana-secretproject");
+  fs.mkdirSync(proj, { recursive: true });
+  fs.copyFileSync(fixture("claude-code-session.jsonl"), path.join(proj, "44444444-4444-4444-4444-444444444444.jsonl"));
+  const run = (extra, name) => {
+    const out = path.join(h, name);
+    const r = spawnSync(process.execPath, [path.join(ROOT, "sparelimit.mjs"), "card", "--share", ...extra, `--out=${out}`], { encoding: "utf8", timeout: 60000, cwd: h, env: { ...process.env, HOME: h, USERPROFILE: h, SPARELIMIT_HOME: path.join(h, ".sparelimit") } });
+    assert.equal(r.status, 0, r.stderr.slice(0, 300));
+    return { r, svg: fs.readFileSync(path.join(out, "sparelimit-card.svg"), "utf8"), html: fs.readFileSync(path.join(out, "sparelimit-card.html"), "utf8") };
+  };
+  const plain = run([], "plain");
+  assert.doesNotMatch(plain.svg, /\$/, "no dollar sign in the picture by default");
+  assert.doesNotMatch(plain.html, /\$\d/, "no dollar amount in the page by default");
+  assert.match(plain.r.stdout, /Dollar amounts are left out; add --with-dollars/);
+  const withD = run(["--with-dollars"], "with");
+  assert.match(withD.svg, /\$\d/, "--with-dollars shows the amount");
+  assert.match(withD.r.stdout, /Dollar amounts are shown/);
+});
+
 test("sparelimit card --share with a score: the picture and the page carry the code and the scanner still finds nothing", () => {
   const h = fs.mkdtempSync(path.join(os.tmpdir(), "sparelimit-share-score-"));
   const proj = path.join(h, ".claude", "projects", "-Users-dana-secretproject");

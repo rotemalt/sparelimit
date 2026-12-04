@@ -399,7 +399,7 @@ export const commands = {
     }
     const habits = buildHabitCard(all.summary, { weeklyLimitUSD: fitLimits(loadCalibration().points).weeklyUSD });
     const sc = buildScore(all.results);
-    const card = buildCard({ habits, spend: all.summary.spendBreakdownUSD, hideDollars: args.includes("--hide-dollars"), score: { week: sc.week, change: sc.change } });
+    const card = buildCard({ habits, spend: all.summary.spendBreakdownUSD, hideDollars: !args.includes("--with-dollars"), score: { week: sc.week, change: sc.change } });
     const outArg = args.find((a) => a.startsWith("--out="))?.slice(6);
     const dir = path.resolve(outArg || process.cwd());
     fs.mkdirSync(dir, { recursive: true });
@@ -407,7 +407,7 @@ export const commands = {
     fs.writeFileSync(path.join(dir, "sparelimit-card.html"), renderCardHtml(card));
     console.log(`✓ Wrote ${path.join(dir, "sparelimit-card.svg")} (an image) and ${path.join(dir, "sparelimit-card.html")} (a page).`);
     if (card.score) console.log(`The card leads with your score for the last 7 days, ${card.score.value} (${card.score.tier}, estimated), and carries the code ${card.score.code}. Someone else can compare their own week with \`sparelimit score --vs=${card.score.code}\`.`);
-    console.log(`They hold totals, shares and labels only: no prompts, project names or paths.${card.hideDollars ? " Dollar amounts are left out." : " Add --hide-dollars to leave the amounts out."}`);
+    console.log(`They hold totals, shares and labels only: no prompts, project names or paths.${card.hideDollars ? " Dollar amounts are left out; add --with-dollars to show them." : " Dollar amounts are shown."}`);
     if (args.includes("--share")) {
       for (const f of ["sparelimit-card.svg", "sparelimit-card.html"]) shareCheck(fs.readFileSync(path.join(dir, f), "utf8"), f);
       console.error("The picture itself cannot be checked by a program: look at it once at full size before you post it. See docs/SCREENSHOTS.md.");

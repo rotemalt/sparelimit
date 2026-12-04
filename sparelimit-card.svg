@@ -4,18 +4,18 @@
 <defs><clipPath id="lvl"><rect x="0" y="202.5" width="1200" height="191.5"/></clipPath><clipPath id="bar"><rect x="64" y="382" width="1072" height="44" rx="10"/></clipPath></defs>
 <rect width="1200" height="630" fill="#f4f7ff"/>
 <text x="64" y="72" class="mark">Sparelimit</text>
-<text x="1136" y="72" text-anchor="end" class="when">the last 7 days, read on 2026-12-02</text>
+<text x="1136" y="72" text-anchor="end" class="when">the last 7 days, read on 2026-12-04</text>
 <text x="52" y="334" font-family="'SF Pro Display',-apple-system,'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="290" font-weight="900" letter-spacing="-10" style="fill:#d5ddfb">63</text>
 <text x="52" y="334" font-family="'SF Pro Display',-apple-system,'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="290" font-weight="900" letter-spacing="-10" style="fill:#2447f9" clip-path="url(#lvl)">63</text>
 <text x="470" y="192" class="h">My AI coding efficiency</text>
 <text x="470" y="246" class="h2">63% kept, 37% leaked.</text>
-<text x="470" y="290" class="sub">leaky, 9 points below the week before, estimated</text>
-<text x="470" y="322" class="cap">From $7,267 of usage at list price, 331 sessions.</text>
-<g clip-path="url(#bar)"><rect x="64" y="382" width="1072" height="44" fill="#2447f9"/><rect x="739" y="382" width="193" height="44" fill="#e8590c"/><rect x="932" y="382" width="118" height="44" fill="#ff8a3d"/><rect x="1050" y="382" width="75" height="44" fill="#ffb37a"/><rect x="1125" y="382" width="11" height="44" fill="#ffd4b0"/></g>
+<text x="470" y="290" class="sub">leaky, 6 points below the week before, estimated</text>
+<text x="470" y="322" class="cap">From 350 sessions over 38.7 weeks.</text>
+<g clip-path="url(#bar)"><rect x="64" y="382" width="1072" height="44" fill="#2447f9"/><rect x="739" y="382" width="188" height="44" fill="#e8590c"/><rect x="927" y="382" width="115" height="44" fill="#ff8a3d"/><rect x="1042" y="382" width="84" height="44" fill="#ffb37a"/><rect x="1126" y="382" width="10" height="44" fill="#ffd4b0"/></g>
 <text x="82" y="411" class="kept">63% kept</text>
-<g transform="translate(64 460)"><rect width="14" height="14" y="-12" rx="3" fill="#e8590c"/><text x="24" class="leg">18% past the line</text></g><g transform="translate(332 460)"><rect width="14" height="14" y="-12" rx="3" fill="#ff8a3d"/><text x="24" class="leg">11% cold returns</text></g><g transform="translate(600 460)"><rect width="14" height="14" y="-12" rx="3" fill="#ffb37a"/><text x="24" class="leg">7% heavy start</text></g><g transform="translate(868 460)"><rect width="14" height="14" y="-12" rx="3" fill="#ffd4b0"/><text x="24" class="leg">1% rework</text></g>
+<g transform="translate(64 460)"><rect width="14" height="14" y="-12" rx="3" fill="#e8590c"/><text x="24" class="leg">18% past the line</text></g><g transform="translate(332 460)"><rect width="14" height="14" y="-12" rx="3" fill="#ff8a3d"/><text x="24" class="leg">11% cold returns</text></g><g transform="translate(600 460)"><rect width="14" height="14" y="-12" rx="3" fill="#ffb37a"/><text x="24" class="leg">8% heavy start</text></g><g transform="translate(868 460)"><rect width="14" height="14" y="-12" rx="3" fill="#ffd4b0"/><text x="24" class="leg">1% rework</text></g>
 <text x="64" y="520" class="ask">What is yours?</text>
-<text x="64" y="550" class="cmd">npm install -g https://github.com/rotemalt/sparelimit/releases/download/v1.3.2/sparelimit-1.3.2.tgz</text>
-<text x="64" y="575" class="cmd">sparelimit score --vs=<tspan class="code">SL2-63-11-18-7-1-2026W49</tspan></text>
+<text x="64" y="550" class="cmd">npm install -g https://github.com/rotemalt/sparelimit/releases/download/v1.3.3/sparelimit-1.3.3.tgz</text>
+<text x="64" y="575" class="cmd">sparelimit score --vs=<tspan class="code">SL2-63-11-18-8-1-2026W49</tspan></text>
 <text x="64" y="608" class="cap">Estimated: spend not lost to cold returns, rework, a heavy start or tokens past the line (60% of the window, at most 200k tokens).</text>
 </svg>

@@ -6,6 +6,12 @@ The ledger is the judge: it decides which alerts count as a saving. A judge that
 
 A test fails if a rule or number changes without a new version, if an earlier version's entry in `rules-lock.json` is changed, or if a version has no entry in this file.
 
+## Release 1.3.3 (released 2026-12-04)
+
+- `sparelimit card` now leaves dollar amounts out by default, so a card is safe to post as it comes. `sparelimit card --with-dollars` shows them. `--hide-dollars` is still accepted and changes nothing, because that is now the default.
+- The optional count's two addresses now belong to the 1.3.3 release, as the rule says.
+- The ledger's rules are unchanged: still rules version 1.
+
 ## Release 1.3.2 (released 2026-12-04)
 
 - The optional count is stricter about consent. If `DO_NOT_TRACK` is set (any non-empty value other than 0, false or no) or `SPARELIMIT_COUNT` is 0, false, off, disabled or no, nothing is asked and nothing is requested, even after a yes.
