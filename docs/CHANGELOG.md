@@ -6,6 +6,14 @@ The ledger is the judge: it decides which alerts count as a saving. A judge that
 
 A test fails if a rule or number changes without a new version, if an earlier version's entry in `rules-lock.json` is changed, or if a version has no entry in this file.
 
+## Release 1.3.2 (released 2026-12-04)
+
+- The optional count is stricter about consent. If `DO_NOT_TRACK` is set (any non-empty value other than 0, false or no) or `SPARELIMIT_COUNT` is 0, false, off, disabled or no, nothing is asked and nothing is requested, even after a yes.
+- A yes now records, on your machine only, the tool version, the privacy-page date and whether the offer was shown. `sparelimit count show` and `sparelimit count status` print that record and when a request was last attempted.
+- The offer text and the privacy page say who sees what: the author sees only GitHub's public download totals, and GitHub handles the download request under its own privacy statement.
+- The optional count's two addresses now belong to the 1.3.2 release, as the rule says.
+- The ledger's rules are unchanged: still rules version 1.
+
 ## Release 1.3.1 (released 2026-12-02)
 
 - The card with a score is redrawn. The number is drawn as a tank filled to its own level (63 is 63% full), and under it one bar shows the week's spend: what was kept, then the leaks, largest first. It is on light paper and uses system fonts only. The split and the list of changes are no longer on the scored card; they are in `sparelimit coach` and on the card of a week with too little work to score, which is unchanged.
