@@ -4,18 +4,23 @@
  * in, and at most once a day when a saving has been counted. GitHub keeps a download count for each file; that total is all the author
  * ever sees. This file decides when; it opens no connection itself (scripts/count-ping.mjs does, with two fixed addresses).
  *
- * Rules: nothing is asked or requested unless both the keyboard and the screen are a terminal and this is not CI. The offer is made once,
- * after the first `sparelimit replay` or `sparelimit week` that ran to the end (or when `sparelimit ledger` shows a counted saving); "not now" is asked once
- * more after 30 days; "never" (or "no") is never asked again. Nothing here may ever break or slow a command.
+ * Hard rules: nothing is asked or requested unless both the keyboard and the screen are a terminal and this is not CI. If `DO_NOT_TRACK` is
+ * set (any non-empty value other than 0/false/no) or `SPARELIMIT_COUNT` is 0/false/off/disabled/no, nothing is asked and nothing is requested,
+ * even after a yes. The offer is made once, after the first `sparelimit replay` or `sparelimit week` that ran to the end (or when
+ * `sparelimit ledger` shows a counted saving); "not now" is asked once more after 30 days; "never" (or "no") is never asked again.
+ * Nothing here may ever break or slow a command.
  */
 import { spawn } from "node:child_process";
 import path from "node:path";
 import readline from "node:readline";
 import { fileURLToPath } from "node:url";
+import { PRIVACY_URL, VERSION } from "./constants.mjs";
+import { LEGAL_DATE, OWNER } from "./legal.mjs";
 import { readJson, stateDir, writeJsonAtomic } from "./state.mjs";
 import { LEDGER } from "./ledger.mjs";
 
 export const LATER_DAYS = 30;
+export { PRIVACY_URL };
 const DAY = 86400e3;
 const SCRIPT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "scripts", "count-ping.mjs");
 
@@ -23,15 +28,32 @@ const SCRIPT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "sc
 export const OFFER_TEXT = [
   "",
   "One question, asked once: may Sparelimit be counted?",
-  "If you say yes, Sparelimit downloads one tiny file from GitHub once now, and at most once a day when it counts a saving, so the author can",
-  "see from GitHub's own download counter that people use it. Nothing about you or your work is sent to the author: no name, no path, no",
-  "project, no time of work, and no identifier exists. GitHub sees your address, as it does for any download. The totals are public and",
-  "approximate. Sparelimit works the same either way. Off unless you say yes. (`sparelimit count show` prints the two addresses.)",
+  `${OWNER} (Sparelimit) asks so the author can see approximate public download totals on GitHub.`,
+  "If you say yes, Sparelimit downloads one tiny file from GitHub once now, and at most once a day when it counts a saving. Nothing about",
+  "you or your work is sent to the author: no name, no path, no project, no time of work, and no identifier exists. GitHub (the recipient)",
+  "sees your address, as it does for any download, under GitHub's own privacy statement. The totals are public and approximate. Sparelimit",
+  "works the same either way. Off unless you say yes. You can withdraw any time with `sparelimit count off`.",
+  `Details: ${PRIVACY_URL}  ·  addresses: \`sparelimit count show\`.  ·  blocked by DO_NOT_TRACK or SPARELIMIT_COUNT=0.`,
   ""
 ].join("\n");
 export const QUESTION = "Count it? Type yes, not now, or never: ";
 
-/** @typedef {{ answer: null | "yes" | "later" | "never" | "off", askedAt: string | null, asked: number, yesAt: string | null, optInRequested: boolean, savingDay: string | null, seen: string[] }} CountState */
+/**
+ * @typedef {{
+ *   answer: null | "yes" | "later" | "never" | "off",
+ *   askedAt: string | null,
+ *   asked: number,
+ *   yesAt: string | null,
+ *   optInRequested: boolean,
+ *   savingDay: string | null,
+ *   seen: string[],
+ *   consentVersion: string | null,
+ *   consentPrivacyDate: string | null,
+ *   offerShown: boolean,
+ *   lastPingAt: string | null,
+ *   lastPingKind: null | "opted-in" | "saving"
+ * }} CountState
+ */
 
 export const countFile = () => path.join(stateDir(), "count.json");
 
@@ -45,15 +67,42 @@ export function readCount() {
     yesAt: typeof c.yesAt === "string" ? c.yesAt : null,
     optInRequested: c.optInRequested === true,
     savingDay: typeof c.savingDay === "string" ? c.savingDay : null,
-    seen: Array.isArray(c.seen) ? c.seen.filter((/** @type {any} */ s) => typeof s === "string") : []
+    seen: Array.isArray(c.seen) ? c.seen.filter((/** @type {any} */ s) => typeof s === "string") : [],
+    consentVersion: typeof c.consentVersion === "string" ? c.consentVersion : null,
+    consentPrivacyDate: typeof c.consentPrivacyDate === "string" ? c.consentPrivacyDate : null,
+    offerShown: c.offerShown === true,
+    lastPingAt: typeof c.lastPingAt === "string" ? c.lastPingAt : null,
+    lastPingKind: c.lastPingKind === "opted-in" || c.lastPingKind === "saving" ? c.lastPingKind : null
   };
 }
 
 export const saveCount = (/** @type {CountState} */ s) => writeJsonAtomic(countFile(), s);
 
-/** A person at a terminal: not piped, not CI, not a hook (a hook's input is a pipe). */
+/**
+ * Hard rule: DO_NOT_TRACK or SPARELIMIT_COUNT=0 forbids asking and requesting.
+ * DO_NOT_TRACK: any non-empty value other than 0/false/no. SPARELIMIT_COUNT: 0/false/off/disabled/no.
+ * @param {NodeJS.ProcessEnv} [env]
+ */
+export function trackingForbidden(env = process.env) {
+  const dnt = env.DO_NOT_TRACK;
+  if (dnt != null && String(dnt).trim() !== "") {
+    const v = String(dnt).trim().toLowerCase();
+    if (v !== "0" && v !== "false" && v !== "no") return true;
+  }
+  const c = env.SPARELIMIT_COUNT;
+  if (c != null && ["0", "false", "off", "disabled", "no"].includes(String(c).trim().toLowerCase())) return true;
+  return false;
+}
+
+/** A person at a terminal: not piped, not CI, not a hook (a hook's input is a pipe). Hard rule. */
 export function isInteractive({ stdin = process.stdin, stdout = process.stdout, env = process.env } = /** @type {any} */ ({})) {
   return !!stdin.isTTY && !!stdout.isTTY && !env.CI && !env.GITHUB_ACTIONS;
+}
+
+/** May ask or request: interactive terminal and tracking not forbidden. Hard rule. */
+export function mayCount(opts = /** @type {any} */ ({})) {
+  const env = opts.env || process.env;
+  return isInteractive(opts) && !trackingForbidden(env);
 }
 
 /** Whether to make the offer now. `moment` is true when something worth asking after has just happened. @param {CountState} s */
@@ -75,9 +124,26 @@ export function parseAnswer(/** @type {unknown} */ typed) {
 const savingId = (/** @type {any} */ e) => `${e.at}|${e.family}`;
 const savingsIn = (/** @type {any[]} */ entries) => (entries || []).filter((e) => e.status === "counted" && e.savingUSD > 0);
 
-/** A yes: remember when, and treat the savings that already exist as seen, so only new ones are counted afterwards. @param {CountState} s */
-export function sayYes(s, { now = Date.now(), entries = /** @type {any[]} */ ([]) } = {}) {
-  return { ...s, answer: /** @type {const} */ ("yes"), yesAt: new Date(now).toISOString(), seen: [...new Set([...s.seen, ...savingsIn(entries).map(savingId)])].slice(-1000) };
+/**
+ * A yes: remember when, and treat the savings that already exist as seen, so only new ones are counted afterwards.
+ * Records which offer version was accepted (for demonstrating consent).
+ * @param {CountState} s
+ */
+export function sayYes(s, { now = Date.now(), entries = /** @type {any[]} */ ([]), offerShown = false, version = VERSION, privacyDate = LEGAL_DATE } = {}) {
+  return {
+    ...s,
+    answer: /** @type {const} */ ("yes"),
+    yesAt: new Date(now).toISOString(),
+    seen: [...new Set([...s.seen, ...savingsIn(entries).map(savingId)])].slice(-1000),
+    consentVersion: version,
+    consentPrivacyDate: privacyDate,
+    offerShown: offerShown === true || s.offerShown === true
+  };
+}
+
+/** Remember that a ping was attempted (fire-and-forget; success is not known). @param {CountState} s */
+export function markPing(s, /** @type {"opted-in"|"saving"} */ kind, now = Date.now()) {
+  return { ...s, lastPingAt: new Date(now).toISOString(), lastPingKind: kind };
 }
 
 /**
@@ -138,11 +204,22 @@ export function askTerminal(question = QUESTION) {
  * Called after `sparelimit replay`, `sparelimit week` and `sparelimit ledger` have printed. Makes the offer if it is due, then requests what is due. Never
  * throws. `ran` is true when a replay or a weekly summary has just run to the end: that is enough to be asked. Otherwise a counted saving
  * is the moment. `mayAsk` is false for output meant for a machine or a screenshot (--json, --share): nothing is asked there.
- * @param {{ entries: any[], ran?: boolean, interactive?: boolean, mayAsk?: boolean, now?: number, ask?: () => Promise<string>, request?: (k: "opted-in"|"saving") => void, print?: (s: string) => void }} p
+ * @param {{ entries: any[], ran?: boolean, interactive?: boolean, allowed?: boolean, mayAsk?: boolean, now?: number, ask?: () => Promise<string>, request?: (k: "opted-in"|"saving") => void, print?: (s: string) => void }} p
  */
-export async function afterReport({ entries, ran = false, interactive = isInteractive(), mayAsk = true, now = Date.now(), ask = askTerminal, request = send, print = console.log }) {
+export async function afterReport({
+  entries,
+  ran = false,
+  interactive = isInteractive(),
+  allowed = !trackingForbidden(),
+  mayAsk = true,
+  now = Date.now(),
+  ask = askTerminal,
+  request = send,
+  print = console.log
+}) {
   try {
-    if (!interactive) return;
+    // Hard rules: not a person at a terminal, or tracking forbidden → nothing is asked and nothing is requested.
+    if (!interactive || !allowed) return;
     let s = readCount();
     if (mayAsk && shouldOffer(s, { now, moment: ran || savingsIn(entries).length > 0 })) {
       // written down before the question, so that closing the terminal here does not mean being asked every time
@@ -150,13 +227,23 @@ export async function afterReport({ entries, ran = false, interactive = isIntera
       saveCount(s);
       print(OFFER_TEXT);
       const answer = parseAnswer(await ask());
-      if (answer === "yes") s = sayYes(s, { now, entries });
+      if (answer === "yes") s = sayYes(s, { now, entries, offerShown: true });
       else s = { ...s, answer };
       saveCount(s);
-      print(answer === "yes" ? "Counting is on. `sparelimit count off` turns it off." : answer === "never" ? "Not counting, and you will not be asked again. `sparelimit count on` turns it on if you change your mind." : "Not counting. You can turn it on any time with `sparelimit count on`.");
+      print(
+        answer === "yes"
+          ? "Counting is on. `sparelimit count off` turns it off."
+          : answer === "never"
+            ? "Not counting, and you will not be asked again. `sparelimit count on` turns it on if you change your mind."
+            : "Not counting. You can turn it on any time with `sparelimit count on`."
+      );
     }
     const { kinds, state } = due(s, { now, entries });
-    if (state !== s) saveCount(state);
-    for (const k of kinds) request(k);
+    let next = state;
+    for (const k of kinds) {
+      next = markPing(next, k, now);
+      request(k);
+    }
+    if (next !== s) saveCount(next);
   } catch { /* the count must never break a command */ }
 }

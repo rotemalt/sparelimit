@@ -15,7 +15,7 @@ test("the privacy page and the terms are exactly what the one source says (run `
 
 test("the privacy page covers what the tool reads, writes and can send, the dashboard, the website, GitHub, email, rights and who runs it", () => {
   const all = JSON.stringify(PRIVACY);
-  for (const must of [/session logs/, /~\/\.sparelimit/, /sparelimit-handoff\.md/, /provider/, /sparelimit sync/, /update-pricing/, /127\.0\.0\.1/, /local storage/, /GitHub Pages/, /public/, /delete/, /Rotem Alt/]) assert.match(all, must);
+  for (const must of [/session logs/, /~\/\.sparelimit/, /sparelimit-handoff\.md/, /provider/, /sparelimit sync/, /update-pricing/, /127\.0\.0\.1/, /local storage/, /GitHub Pages/, /public/, /delete/, /Rotem Alt/, /Who sees what for the optional count/, /DO_NOT_TRACK/, /does not receive your IP address/, /there is none/]) assert.match(all, must);
   assert.ok(all.includes(CONTACT));
 });
 

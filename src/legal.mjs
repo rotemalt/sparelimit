@@ -3,7 +3,7 @@
  * The privacy page and the terms of use, written once. `node scripts/build-legal.mjs` makes `site/privacy.html`, `site/terms.html`,
  * `docs/PRIVACY.md` and `docs/TERMS.md` from this file, and a test fails if any of them differs. Change the date when you change the words.
  */
-export const LEGAL_DATE = "2026-11-26";
+export const LEGAL_DATE = "2026-12-04";
 export const CONTACT = "rotem.alt.verarail@gmail.com";
 export const OWNER = "Rotem Alt";
 export const NOT_AFFILIATED = "Sparelimit is an independent project. It is not affiliated with, endorsed by or sponsored by Anthropic, OpenAI, Google, Anysphere (Cursor) or the makers of any other tool it names. Claude, Claude Code, Codex, Gemini, Cursor and other names are trademarks of their owners, and are used only to say what Sparelimit reads or is compared with.";
@@ -30,9 +30,14 @@ export const PRIVACY = {
       "Before a handoff, a status file or an export carries your text, well-known shapes of passwords and keys are hidden. A secret with no known shape is not found."
     ] },
     { h: "The optional count", p: [
-      "Off unless you say yes. Sparelimit asks once, after your first replay or weekly summary in a terminal (or when the ledger first shows a counted saving): yes, not now, or never. Not now is asked once more after 30 days. You can change your answer at any time with `sparelimit count on` or `sparelimit count off`.",
-      "If you say yes, Sparelimit downloads one tiny file from GitHub, once when you opt in and at most once a day when it counts a saving, so the author can see from GitHub's own download counter that people use it. Nothing about you or your work is sent to the author: no name, no path, no project, no time of work, and no identifier exists. GitHub sees your address, as it does for any download. The totals are public and approximate. Sparelimit works the same either way.",
-      "`sparelimit count show` prints the two file addresses. Your answer is kept in `~/.sparelimit/count.json`."
+      "Off unless you say yes. Sparelimit asks once, after your first replay or weekly summary in a terminal (or when the ledger first shows a counted saving): yes, not now, or never. Not now is asked once more after 30 days. You can change your answer at any time with `sparelimit count on` or `sparelimit count off`. Piped output, `--json`, `--share`, CI, hooks, and any run where `DO_NOT_TRACK` is set (or `SPARELIMIT_COUNT=0`) are never asked and never request.",
+      `${OWNER} (Sparelimit) asks so the author can see approximate public download totals on GitHub. If you say yes, Sparelimit downloads one tiny file from GitHub, once when you opt in and at most once a day when it counts a saving. Nothing about you or your work is sent to the author: no name, no path, no project, no time of work, and no identifier exists. GitHub (the recipient) sees your address, as it does for any download, under GitHub's own privacy statement. The totals are public and approximate. Sparelimit works the same either way. You can withdraw any time with \`sparelimit count off\`.`,
+      "`sparelimit count show` prints the two file addresses and whether a ping was last attempted. Your answer and a short consent record (tool version, privacy-page date, whether the offer was shown) are kept in `~/.sparelimit/count.json`."
+    ] },
+    { h: "Who sees what for the optional count", ul: [
+      `${OWNER} decides whether to ask and when to request the file, and can see only the public aggregate download counts that GitHub shows for those two release files. The author does not receive your IP address, path, project, name, or any other identifier from the count.`,
+      "GitHub independently processes the download request (including your network address) as its own controller under its privacy statement, the same as for any release download.",
+      "The website and the tool never send the count to a Sparelimit server: there is none."
     ] },
     { h: "What can leave your machine", p: ["Apart from the optional count, Sparelimit itself opens no connection to the internet. These things move information because you chose them:"], ul: [
       "Warnings that Sparelimit hands to your AI tool, answers it gives that tool through `sparelimit mcp`, and a handoff you paste: they become part of your conversation, and go to that tool's provider under its terms.",

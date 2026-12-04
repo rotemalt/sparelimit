@@ -15,7 +15,7 @@ p,li{color:var(--muted)} p{margin:0 0 12px} li{margin:0 0 6px} code{font:15px ui
 <body><main>
 <a class="logo" href="./">sparelimit.</a>
 <h1>Privacy</h1>
-<p>Last changed 2026-11-26.</p>
+<p>Last changed 2026-12-04.</p>
 <p>Sparelimit runs on your machine and sends nothing unless you switch it on. This page says what it reads, what it writes, what can leave your machine because of something you do, and what the website and the project see.</p>
 <h2>Who runs this</h2>
 <p>Rotem Alt publishes Sparelimit. Write to <a href="mailto:rotem.alt.verarail@gmail.com">rotem.alt.verarail@gmail.com</a> about anything on this page.</p>
@@ -36,9 +36,16 @@ p,li{color:var(--muted)} p{margin:0 0 12px} li{margin:0 0 6px} code{font:15px ui
 <li>Before a handoff, a status file or an export carries your text, well-known shapes of passwords and keys are hidden. A secret with no known shape is not found.</li>
 </ul>
 <h2>The optional count</h2>
-<p>Off unless you say yes. Sparelimit asks once, after your first replay or weekly summary in a terminal (or when the ledger first shows a counted saving): yes, not now, or never. Not now is asked once more after 30 days. You can change your answer at any time with <code>sparelimit count on</code> or <code>sparelimit count off</code>.</p>
-<p>If you say yes, Sparelimit downloads one tiny file from GitHub, once when you opt in and at most once a day when it counts a saving, so the author can see from GitHub's own download counter that people use it. Nothing about you or your work is sent to the author: no name, no path, no project, no time of work, and no identifier exists. GitHub sees your address, as it does for any download. The totals are public and approximate. Sparelimit works the same either way.</p>
-<p><code>sparelimit count show</code> prints the two file addresses. Your answer is kept in <code>~/.sparelimit/count.json</code>.</p>
+<p>Off unless you say yes. Sparelimit asks once, after your first replay or weekly summary in a terminal (or when the ledger first shows a counted saving): yes, not now, or never. Not now is asked once more after 30 days. You can change your answer at any time with <code>sparelimit count on</code> or <code>sparelimit count off</code>. Piped output, <code>--json</code>, <code>--share</code>, CI, hooks, and any run where <code>DO_NOT_TRACK</code> is set (or <code>SPARELIMIT_COUNT=0</code>) are never asked and never request.</p>
+<p>Rotem Alt (Sparelimit) asks so the author can see approximate public download totals on GitHub. If you say yes, Sparelimit downloads one tiny file from GitHub, once when you opt in and at most once a day when it counts a saving. Nothing about you or your work is sent to the author: no name, no path, no project, no time of work, and no identifier exists. GitHub (the recipient) sees your address, as it does for any download, under GitHub's own privacy statement. The totals are public and approximate. Sparelimit works the same either way. You can withdraw any time with <code>sparelimit count off</code>.</p>
+<p><code>sparelimit count show</code> prints the two file addresses and whether a ping was last attempted. Your answer and a short consent record (tool version, privacy-page date, whether the offer was shown) are kept in <code>~/.sparelimit/count.json</code>.</p>
+<h2>Who sees what for the optional count</h2>
+
+<ul>
+<li>Rotem Alt decides whether to ask and when to request the file, and can see only the public aggregate download counts that GitHub shows for those two release files. The author does not receive your IP address, path, project, name, or any other identifier from the count.</li>
+<li>GitHub independently processes the download request (including your network address) as its own controller under its privacy statement, the same as for any release download.</li>
+<li>The website and the tool never send the count to a Sparelimit server: there is none.</li>
+</ul>
 <h2>What can leave your machine</h2>
 <p>Apart from the optional count, Sparelimit itself opens no connection to the internet. These things move information because you chose them:</p>
 <ul>

@@ -20,12 +20,12 @@ Checked by hand on macOS; the tests also run on Linux. **Windows is not tested**
 
 ## The optional count
 
-Off unless you say yes. After your first `sparelimit replay` or `sparelimit week` in a terminal (or when `sparelimit ledger` first shows a counted saving), Sparelimit asks once: yes, not now, or never. "Not now" is asked once more after 30 days. "Never" is never asked again. Piped output, `--json`, `--share`, CI and hooks are never asked.
+Off unless you say yes. After your first `sparelimit replay` or `sparelimit week` in a terminal (or when `sparelimit ledger` first shows a counted saving), Sparelimit asks once: yes, not now, or never. "Not now" is asked once more after 30 days. "Never" is never asked again. Piped output, `--json`, `--share`, CI, hooks, and any run where `DO_NOT_TRACK` is set (or `SPARELIMIT_COUNT=0`) are never asked and never request.
 
-If you say yes, Sparelimit downloads one tiny file from GitHub, once when you opt in and at most once a day when it counts a saving, so the author can see from GitHub's own download counter that people use it. Nothing about you or your work is sent to the author: no name, no path, no project, no time of work, and no identifier exists. GitHub sees your address, as it does for any download. The totals are public and approximate: anyone can read them, they arrive late, they can be lower than the number of downloads, and they are not a number of people. Sparelimit works the same either way.
+Rotem Alt (Sparelimit) asks so the author can see approximate public download totals on GitHub. If you say yes, Sparelimit downloads one tiny file from GitHub, once when you opt in and at most once a day when it counts a saving. Nothing about you or your work is sent to the author: no name, no path, no project, no time of work, and no identifier exists. GitHub (the recipient) sees your address, as it does for any download, under GitHub's own privacy statement. The totals are public and approximate: anyone can read them, they arrive late, they can be lower than the number of downloads, and they are not a number of people. Sparelimit works the same either way. You can withdraw any time with `sparelimit count off`.
 
 ```bash
-sparelimit count status   # on or off, and what has been requested
+sparelimit count status   # on or off, consent record, last ping attempted
 sparelimit count show     # the two addresses that would be requested; requests nothing
 sparelimit count on
 sparelimit count off
