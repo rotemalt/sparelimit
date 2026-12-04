@@ -6,6 +6,13 @@ The ledger is the judge: it decides which alerts count as a saving. A judge that
 
 A test fails if a rule or number changes without a new version, if an earlier version's entry in `rules-lock.json` is changed, or if a version has no entry in this file.
 
+## Release 1.3.4 (released 2026-12-04)
+
+- `sparelimit card` now also writes `sparelimit-card.png`, a picture you can post (social sites do not take an SVG). It is drawn by a Chrome, Edge or Chromium that is already on your machine, in headless mode, from the local card file: nothing is downloaded or installed, and the browser is started with its background network features off. With no browser, or with `--no-png`, the card is still written as an image (SVG) and a page, and the command says how to get a picture by hand.
+- The privacy page says this.
+- The optional count's two addresses now belong to the 1.3.4 release, as the rule says.
+- The ledger's rules are unchanged: still rules version 1.
+
 ## Release 1.3.3 (released 2026-12-04)
 
 - `sparelimit card` now leaves dollar amounts out by default, so a card is safe to post as it comes. `sparelimit card --with-dollars` shows them. `--hide-dollars` is still accepted and changes nothing, because that is now the default.

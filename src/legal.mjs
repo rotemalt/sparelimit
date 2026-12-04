@@ -41,6 +41,7 @@ export const PRIVACY = {
     ] },
     { h: "What can leave your machine", p: ["Apart from the optional count, Sparelimit itself opens no connection to the internet. These things move information because you chose them:"], ul: [
       "Warnings that Sparelimit hands to your AI tool, answers it gives that tool through `sparelimit mcp`, and a handoff you paste: they become part of your conversation, and go to that tool's provider under its terms.",
+      "`sparelimit card` starts a browser that is already on your machine (Chrome, Edge or Chromium) in headless mode, to draw the card's picture from a local file. Sparelimit gives it only that file's path, starts it with its background network features switched off and a throwaway profile, and installs and downloads nothing. A browser is its own program under its own terms. `--no-png` skips it, and without a browser the card is still written as an image and a page.",
       "`sparelimit sync` writes a file of daily totals into a folder you choose. If another service copies that folder, that service moves the file. It holds totals, model names, account keys and the device name, never prompts or paths.",
       "`npm run update-pricing`, a script you run by hand from the source, downloads a public price list from GitHub.",
       "Installing or updating downloads files from GitHub or npm, under their terms.",

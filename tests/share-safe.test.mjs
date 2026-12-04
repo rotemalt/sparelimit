@@ -21,7 +21,7 @@ fs.mkdirSync(sparelimit, { recursive: true });
 const now = Date.now();
 const rows = [60, 50, 40].map((m, i) => ({ t: new Date(now - m * 60e3 - i * 1234).toISOString(), kind: "coach", rule: "context.reset", sessionId: "11111111-1111-1111-1111-111111111111", evidence: {} }));
 fs.writeFileSync(path.join(sparelimit, "audit.jsonl"), rows.map((r) => JSON.stringify(r)).join("\n") + "\n");
-const run = (...args) => spawnSync(process.execPath, [path.join(ROOT, "sparelimit.mjs"), ...args], { encoding: "utf8", timeout: 60000, cwd: home, env: { ...process.env, HOME: home, USERPROFILE: home, SPARELIMIT_HOME: sparelimit, SPARELIMIT_NO_CACHE: "1", SPARELIMIT_NO_REFRESH: "1" } });
+const run = (...args) => spawnSync(process.execPath, [path.join(ROOT, "sparelimit.mjs"), ...args], { encoding: "utf8", timeout: 60000, cwd: home, env: { ...process.env, HOME: home, USERPROFILE: home, SPARELIMIT_HOME: sparelimit, SPARELIMIT_NO_CACHE: "1", SPARELIMIT_NO_REFRESH: "1", SPARELIMIT_NO_PNG: "1" } });
 
 test("without --share the ledger and the summary carry exact times and a session id (so the test would catch a leak)", () => {
   const l = run("ledger", "--json");
@@ -70,7 +70,7 @@ test("sparelimit card leaves dollar amounts out by default and shows them only w
   fs.copyFileSync(fixture("claude-code-session.jsonl"), path.join(proj, "44444444-4444-4444-4444-444444444444.jsonl"));
   const run = (extra, name) => {
     const out = path.join(h, name);
-    const r = spawnSync(process.execPath, [path.join(ROOT, "sparelimit.mjs"), "card", "--share", ...extra, `--out=${out}`], { encoding: "utf8", timeout: 60000, cwd: h, env: { ...process.env, HOME: h, USERPROFILE: h, SPARELIMIT_HOME: path.join(h, ".sparelimit") } });
+    const r = spawnSync(process.execPath, [path.join(ROOT, "sparelimit.mjs"), "card", "--share", ...extra, `--out=${out}`], { encoding: "utf8", timeout: 60000, cwd: h, env: { ...process.env, SPARELIMIT_NO_PNG: "1", HOME: h, USERPROFILE: h, SPARELIMIT_HOME: path.join(h, ".sparelimit") } });
     assert.equal(r.status, 0, r.stderr.slice(0, 300));
     return { r, svg: fs.readFileSync(path.join(out, "sparelimit-card.svg"), "utf8"), html: fs.readFileSync(path.join(out, "sparelimit-card.html"), "utf8") };
   };
@@ -90,7 +90,7 @@ test("sparelimit card --share with a score: the picture and the page carry the c
   const lines = Array.from({ length: 6 }, (_, i) => JSON.stringify({ type: "assistant", sessionId: "33333333-3333-3333-3333-333333333333", timestamp: new Date(Date.now() - (10 - i) * 60e3).toISOString(), isSidechain: false, uuid: `a${i}`, requestId: `req_${i}`, message: { id: `msg_${i}`, model: "claude-sonnet-5-5", role: "assistant", content: [{ type: "text", text: "ok" }], usage: { input_tokens: 10, cache_creation_input_tokens: 2000, cache_read_input_tokens: 30_000_000, output_tokens: 500, cache_creation: { ephemeral_5m_input_tokens: 2000, ephemeral_1h_input_tokens: 0 } } } }));
   fs.writeFileSync(path.join(proj, "s.jsonl"), lines.join("\n") + "\n");
   const out = path.join(h, "card-out");
-  const r = spawnSync(process.execPath, [path.join(ROOT, "sparelimit.mjs"), "card", "--share", `--out=${out}`], { encoding: "utf8", timeout: 60000, cwd: h, env: { ...process.env, HOME: h, USERPROFILE: h, SPARELIMIT_HOME: path.join(h, ".sparelimit"), SPARELIMIT_NO_CACHE: "1", SPARELIMIT_NO_REFRESH: "1" } });
+  const r = spawnSync(process.execPath, [path.join(ROOT, "sparelimit.mjs"), "card", "--share", `--out=${out}`], { encoding: "utf8", timeout: 60000, cwd: h, env: { ...process.env, SPARELIMIT_NO_PNG: "1", HOME: h, USERPROFILE: h, SPARELIMIT_HOME: path.join(h, ".sparelimit"), SPARELIMIT_NO_CACHE: "1", SPARELIMIT_NO_REFRESH: "1" } });
   assert.equal(r.status, 0, r.stderr.slice(0, 300));
   const svg = fs.readFileSync(path.join(out, "sparelimit-card.svg"), "utf8");
   assert.match(svg, /My AI coding efficiency: \d+/);

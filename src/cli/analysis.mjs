@@ -1,5 +1,6 @@
 /** The commands that read your history: replay, coach, digest, ledger, timeline and the rest. Split out of sparelimit.mjs (A11). */
 import { shareCheck } from "./share.mjs";
+import { renderPng } from "../cardpng.mjs";
 import { readScoreHeadline } from "./score.mjs";
 import { buildScore } from "../score.mjs";
 import { afterReport } from "../count.mjs";
@@ -405,7 +406,13 @@ export const commands = {
     fs.mkdirSync(dir, { recursive: true });
     fs.writeFileSync(path.join(dir, "sparelimit-card.svg"), renderCardSvg(card));
     fs.writeFileSync(path.join(dir, "sparelimit-card.html"), renderCardHtml(card));
-    console.log(`✓ Wrote ${path.join(dir, "sparelimit-card.svg")} (an image) and ${path.join(dir, "sparelimit-card.html")} (a page).`);
+    // The picture to post: social sites do not take an SVG, so a PNG is drawn by a browser already on this machine (src/cardpng.mjs).
+    const pngPath = path.join(dir, "sparelimit-card.png");
+    const skipPng = args.includes("--no-png") || !!process.env.SPARELIMIT_NO_PNG;
+    const png = skipPng ? { ok: false, reason: "skipped" } : renderPng({ svgPath: path.join(dir, "sparelimit-card.svg"), pngPath });
+    if (!png.ok) fs.rmSync(pngPath, { force: true }); // never leave an older picture beside a newer card
+    console.log(`✓ Wrote ${path.join(dir, "sparelimit-card.svg")} (an image), ${path.join(dir, "sparelimit-card.html")} (a page)${png.ok ? ` and ${pngPath} (a picture you can post).` : "."}`);
+    if (!png.ok && !skipPng) console.log(png.reason === "no-browser" ? "No picture (PNG) was made: no Chrome, Edge or Chromium was found. Open sparelimit-card.html in a browser and take a screenshot to post it." : "No picture (PNG) was made: the browser did not finish. Open sparelimit-card.html in a browser and take a screenshot to post it.");
     if (card.score) console.log(`The card leads with your score for the last 7 days, ${card.score.value} (${card.score.tier}, estimated), and carries the code ${card.score.code}. Someone else can compare their own week with \`sparelimit score --vs=${card.score.code}\`.`);
     console.log(`They hold totals, shares and labels only: no prompts, project names or paths.${card.hideDollars ? " Dollar amounts are left out; add --with-dollars to show them." : " Dollar amounts are shown."}`);
     if (args.includes("--share")) {
