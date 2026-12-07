@@ -150,9 +150,9 @@ const startOfDay =(/** @type {number} */ t, /** @type {number} */ back = 0) => {
 
 /**
  * @param {any[]} results replay results with timelines
- * @param {{ now?: number, days?: number }} [opts]
+ * @param {{ now?: number, days?: number, period?: { from: number, to: number, prevFrom: number, prevTo: number } | null }} [opts]
  */
-export function buildScore(results, { now = Date.now(), days = 7 } = {}) {
+export function buildScore(results, { now = Date.now(), days = 7, period = null } = {}) {
   /** @type {ScoreEvent[]} */
   const all = [];
   let skippedSessions = 0;
@@ -176,8 +176,13 @@ export function buildScore(results, { now = Date.now(), days = 7 } = {}) {
   const tomorrow0 = startOfDay(now, -1);
   const day = (/** @type {number} */ back) => ({ date: dayKey(startOfDay(now, back) + 12 * 3600e3), ...between(startOfDay(now, back), startOfDay(now, back - 1)) });
   const dayList = Array.from({ length: Math.max(1, days) }, (_, i) => day(days - 1 - i));
-  const week = between(startOfDay(now, 6), tomorrow0);
-  const previousWeek = between(startOfDay(now, 13), startOfDay(now, 6));
+  // `period` (from parsePeriod: local midnights, `to` exclusive) replaces the last 7 days and the 7 days before them; with none, nothing changes
+  const week = period ? between(period.from, period.to) : between(startOfDay(now, 6), tomorrow0);
+  const previousWeek = period ? between(period.prevFrom, period.prevTo) : between(startOfDay(now, 13), startOfDay(now, 6));
+  const winFrom = period ? period.from : startOfDay(now, 6);
+  const winTo = period ? period.to : tomorrow0;
+  let windowSessions = 0;
+  for (const evs of bySession.values()) if (evs.some((e) => e.t >= winFrom && e.t < winTo && e.t <= now)) windowSessions += 1;
 
   // the last bestOfWeeks Monday weeks, oldest first; the newest is the one in progress
   const thisMonday = new Date(mondayKey(now) + "T12:00:00").getTime();
@@ -197,6 +202,7 @@ export function buildScore(results, { now = Date.now(), days = 7 } = {}) {
     today: { date: dayKey(today0 + 12 * 3600e3), ...between(today0, tomorrow0) },
     yesterday: day(1),
     week,
+    windowSessions,
     previousWeek,
     change: week.score != null && previousWeek.score != null ? week.score - previousWeek.score : null,
     days: dayList,

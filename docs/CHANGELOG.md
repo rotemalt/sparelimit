@@ -6,6 +6,14 @@ The ledger is the judge: it decides which alerts count as a saving. A judge that
 
 A test fails if a rule or number changes without a new version, if an earlier version's entry in `rules-lock.json` is changed, or if a version has no entry in this file.
 
+## Release 1.3.5 (released 2026-12-07)
+
+- `sparelimit card` can now cover more than the last 7 days: `--days=N` (1 to 366), `--month=2026-10` for one calendar month, or `--from=2026-10-01 [--to=2026-10-31]` for a range of days. Days are your local calendar days, as in the score.
+- A card for another period names it, compares with the period before (the previous calendar month for a month, the same number of days straight before for the others), and says how many sessions it comes from. Its last line is the command that makes the same card, not a compare code: a code is only made for a week, so the last 7 days is still the only card with one.
+- A wrong or impossible period (a month that has not started, a start after the end, more than 366 days, options mixed) stops with a one-line reason and writes nothing.
+- The optional count's two addresses now belong to the 1.3.5 release, as the rule says.
+- The ledger's rules are unchanged: still rules version 1.
+
 ## Release 1.3.4 (released 2026-12-04)
 
 - `sparelimit card` now also writes `sparelimit-card.png`, a picture you can post (social sites do not take an SVG). It is drawn by a Chrome, Edge or Chromium that is already on your machine, in headless mode, from the local card file: nothing is downloaded or installed, and the browser is started with its background network features off. With no browser, or with `--no-png`, the card is still written as an image (SVG) and a page, and the command says how to get a picture by hand.

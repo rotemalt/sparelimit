@@ -10,7 +10,7 @@ Runs on your machine. No account, no API key, and nothing is sent unless you swi
 ## Try it in two minutes
 
 ```bash
-npm install -g https://github.com/rotemalt/sparelimit/releases/download/v1.3.4/sparelimit-1.3.4.tgz
+npm install -g https://github.com/rotemalt/sparelimit/releases/download/v1.3.5/sparelimit-1.3.5.tgz
 sparelimit replay --all   # where your limit went: reads the logs you already have, nothing to set up
 ```
 
@@ -73,7 +73,7 @@ Dollars are **API-equivalent at list price**: what the same tokens would cost at
 
 - **A saving shown is not proof of cause.** A counted saving means an alert fired, you acted, and the cost measured afterwards was lower. It does not show that the alert is why you acted, or that the fall in cost is because of the alert. The two stretches of work compared may not be alike. The ledger says so itself: whether the alert was the reason is not known.
 - **The rules and thresholds are the author's choices.** The author wrote the ledger's rules and chose its numbers (for example 70% of the earlier spend, and 30 minutes). They were not derived from a study or from other people's data. They are public and versioned in docs/RULES.md, so you can read them and re-run them on your own data; a change to any of them is a new version, never an edit of an old one.
-- **The plan-limit method assumes the earlier pace would have continued.** It compares the 30 minutes after an alert with the 30 before and credits the difference, which assumes you would have kept spending at the earlier pace. On the author's machine, as of 2026-12-02, four of the nine counted savings (USD 43.24 of a net USD 37.24 at list price) come from this method, and the five measured the other way add up to a loss (USD -6.00), so the headline figure rests on the weakest assumption in the ledger.
+- **The plan-limit method assumes the earlier pace would have continued.** It compares the 30 minutes after an alert with the 30 before and credits the difference, which assumes you would have kept spending at the earlier pace. On the author's machine, as of 2026-12-07, four of the fourteen counted savings (USD 43.24 of a net USD 73.08 at list price) come from this method, and the ten measured the other way add up to USD 29.84, so more than half of the headline figure rests on the weakest assumption in the ledger.
 - **On a subscription a saving is limit kept, not cash.** Dollars are API-equivalent at list price. They show how much of your limit was used, not what you were billed. Only someone billed by usage keeps cash.
 - **Every published number is one machine, one person, the first weeks of use.** The figures on the product page and the card are the author's own. They are not a forecast for you and not from other people. Most alerts were ignored, which is why the counted saving is small.
 - **Modelled savings are models.** The "could save" figures in replay, the coach and the card (for example about 10% if every long session had been reset at 60%) assume you would have acted and that the restart would have been clean. They are labelled estimated, and they are not in the ledger.
@@ -114,7 +114,7 @@ Node 20 or newer (the test suite passes on 20, 22 and 26 here, and CI runs 20, 2
 From the release file (the main way):
 
 ```bash
-npm install -g https://github.com/rotemalt/sparelimit/releases/download/v1.3.4/sparelimit-1.3.4.tgz
+npm install -g https://github.com/rotemalt/sparelimit/releases/download/v1.3.5/sparelimit-1.3.5.tgz
 ```
 
 From the source:
@@ -163,7 +163,7 @@ You do not need these to start. Open a group when you want it.
 | `sparelimit replay [--all]` | Runs the policy over past sessions and breaks down the bill. |
 | `sparelimit why [id]` | Ranks the causes that cost one session the most, each with dollars, share and label. |
 | `sparelimit timeline [id]` | How one session's context grew, with numbered moments: window levels, shrinks (with cost per response before and after), cold returns, loops, error floods, swarms, and what Sparelimit said. |
-| `sparelimit card [--with-dollars] [--no-png] [--share] [--out=dir]` | A shareable report card: a picture you can post (PNG, 2400 x 1260, drawn by a Chrome, Edge or Chromium already on your machine; `--no-png` skips it), the same as an image (SVG, 1200 x 630), and a self-contained page. With a score for the last 7 days it shows the score as a tank filled to its level, one bar of what was kept and what leaked (largest leak first), and a short code someone else can compare against. With too little work to score it shows your spend split and the three changes that matter most. Totals, shares and labels only: no prompts, project names or paths. Dollar amounts are left out unless you add `--with-dollars`. |
+| `sparelimit card [--days=N \| --month=YYYY-MM \| --from=DAY [--to=DAY]] [--with-dollars] [--no-png] [--share] [--out=dir]` | A shareable report card: a picture you can post (PNG, 2400 x 1260, drawn by a Chrome, Edge or Chromium already on your machine; `--no-png` skips it), the same as an image (SVG, 1200 x 630), and a self-contained page. With a score for the last 7 days it shows the score as a tank filled to its level, one bar of what was kept and what leaked (largest leak first), and a short code someone else can compare against. `--days=30`, `--month=2026-10` or `--from=2026-10-01 --to=2026-10-31` make the card for that period instead (compared with the period before it; local calendar days; at most 366 days). Only the last 7 days carries a compare code, because a code is defined for a week. With too little work to score it shows your spend split and the three changes that matter most. Totals, shares and labels only: no prompts, project names or paths. Dollar amounts are left out unless you add `--with-dollars`. |
 | `sparelimit clients budget "Acme" monthly=400` / `sparelimit clients --check` | Budgets per client (daily, weekly, monthly), Claude Code, Codex and Gemini CLI together; `--check` exits 1 when a client is over. `sparelimit report --client "Acme" --with-budget` shows the budget in the client report. |
 | `sparelimit report --client "Acme"` | A client-ready page (print it to PDF): spend by week, by project and by agent (Claude Code, Codex and Gemini CLI) for one client from your rules. No prompts, paths or scripts; `--hide-projects` leaves project names out. |
 | `sparelimit clients` | Spend by client, from rules you write (`sparelimit clients add /path "Acme"` or `--contains=acme`): total, 30 days, 7 days, and the largest projects no rule covers yet. Matching is on the project's logged folder name. |

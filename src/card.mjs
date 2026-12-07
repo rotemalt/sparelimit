@@ -5,22 +5,32 @@
  */
 import { INSTALL_URL } from "./constants.mjs";
 import { lineText, tierOf } from "./score.mjs";
-import { decodeShare, encodeShare } from "./sharecode.mjs";
+import { encodeShare } from "./sharecode.mjs";
 
 const esc = (/** @type {any} */ t) => String(t).replace(/[&<>"']/g, (c) => /** @type {Record<string, string>} */ ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const usd0 = (/** @type {number} */ n) => `$${Math.round(n).toLocaleString("en-US")}`;
+/** The four leaks as whole-number shares of the period's spend, the same rounding the code uses. @param {any} w */
+const partsOf = (w) => {
+  const p = (/** @type {number} */ x) => (w.usd > 0 ? Math.max(0, Math.min(100, Math.round((100 * (Number(x) || 0)) / w.usd))) : 0);
+  return { coldPct: p(w.coldUSD), overPct: p(w.overUSD), setupPct: p(w.setupUSD), reworkPct: p(w.reworkUSD) };
+};
 
 /**
- * @param {{ habits: any, spend: any, date?: Date | string, hideDollars?: boolean, score?: { week: any, change?: number | null } | null }} p
+ * @param {{ habits: any, spend: any, date?: Date | string, hideDollars?: boolean, score?: { week: any, change?: number | null, period?: any, sessions?: number } | null }} p
  *   score: the `week` object of buildScore and its change on the week before. With no score (too little work this week) the card is the one it always was.
+ *   score.period (from parsePeriod) and score.sessions: a card for another period than the last 7 days. It then names the period, compares with the
+ *   period before, and carries no code (a code is defined for a week); with none the card is the one it always was.
  */
 export function buildCard({ habits, spend, date = new Date(), hideDollars = false, score = null }) {
   const total = (spend.cacheReadUSD || 0) + (spend.cacheWriteUSD || 0) + (spend.outputUSD || 0) + (spend.inputUSD || 0);
   const share = (/** @type {any} */ x) => (total ? Math.round((x / total) * 100) : 0);
   const resend = share(spend.cacheReadUSD || 0);
   const output = share(spend.outputUSD || 0);
-  const code = score?.week && score.week.score != null ? encodeShare(score.week, date) : null;
-  const scored = code != null;
+  const period = score?.period || null;
+  const hasCode = !period || period.code;
+  const scoredWeek = !!score?.week && score.week.score != null && score.week.usd > 0;
+  const code = scoredWeek && hasCode ? encodeShare(score.week, date) : null;
+  const scored = scoredWeek;
   const rows = [
     { key: "resend", label: "Re-sending the conversation", pct: resend },
     { key: "fresh", label: "Adding new content to it", pct: Math.max(0, 100 - resend - output) },
@@ -40,7 +50,7 @@ export function buildCard({ habits, spend, date = new Date(), hideDollars = fals
     split: rows,
     changes,
     hideDollars,
-    score: score && code ? { value: score.week.score, tier: tierOf(score.week.score), change: score.change ?? null, code, label: "estimated" } : null,
+    score: score && scoredWeek ? { value: score.week.score, tier: tierOf(score.week.score), change: score.change ?? null, code, label: "estimated", parts: partsOf(score.week), period: period && period.kind !== "default" ? { label: period.label, before: period.before, command: period.command, days: period.days, sessions: Number(score.sessions) || 0, usd: Math.round(score.week.usd) } : null } : null,
     note: "Dollars are API-equivalent at list price. 'Could save' rows are modelled and overlap; 'at stake' rows are spend in an area, not a saving."
   };
 }
@@ -59,11 +69,15 @@ const SERIF = "'Iowan Old Style','Palatino Linotype',Palatino,'Book Antiqua',Geo
 const SANS = "'SF Pro Display',-apple-system,'Segoe UI','Helvetica Neue',Arial,sans-serif";
 
 /** The words after the headline: tier, the change on the week before when there is one, and the label. @param {any} sc */
-const scoreSub = (sc) => `${sc.tier}${sc.change == null ? "" : sc.change === 0 ? ", level with the week before" : `, ${Math.abs(sc.change)} point${Math.abs(sc.change) === 1 ? "" : "s"} ${sc.change > 0 ? "above" : "below"} the week before`}, estimated`;
+const scoreSub = (sc) => {
+  const before = sc.period?.before || "the week before";
+  return `${sc.tier}${sc.change == null ? "" : sc.change === 0 ? `, level with ${before}` : `, ${Math.abs(sc.change)} point${Math.abs(sc.change) === 1 ? "" : "s"} ${sc.change > 0 ? "above" : "below"} ${before}`}, estimated`;
+};
 
 function renderScoredSvg(/** @type {any} */ c) {
   const sc = c.score;
-  const d = decodeShare(sc.code) || /** @type {any} */ ({});
+  const d = sc.parts;
+  const per = sc.period; // null for the last 7 days
   const v = Math.max(0, Math.min(100, Number(sc.value) || 0));
   // the tank: digits are about 0.72 em tall, so the level sits that share of the way up from the baseline
   const F = 290;
@@ -85,15 +99,18 @@ function renderScoredSvg(/** @type {any} */ c) {
     return r;
   }).join("");
   const legend = leaks.map((l, i) => `<g transform="translate(${X + i * 268} 460)"><rect width="14" height="14" y="-12" rx="3" fill="${LEAKS[i]}"/><text x="24" class="leg">${esc(l.pct)}% ${esc(l.name)}</text></g>`).join("");
-  const from = c.hideDollars ? `From ${esc(c.sessions)} sessions over ${esc(c.weeks)} weeks.` : `From ${esc(usd0(c.totalUSD))} of usage at list price, ${esc(c.sessions)} sessions.`;
+  const n = per ? per.sessions : 0;
+  const from = per
+    ? (c.hideDollars ? `From ${n} session${n === 1 ? "" : "s"} in ${esc(per.label)}.` : `From ${esc(usd0(per.usd))} of usage at list price, ${n} session${n === 1 ? "" : "s"} in ${esc(per.label)}.`)
+    : c.hideDollars ? `From ${esc(c.sessions)} sessions over ${esc(c.weeks)} weeks.` : `From ${esc(usd0(c.totalUSD))} of usage at list price, ${esc(c.sessions)} sessions.`;
   const title = `My AI coding efficiency: ${v}`;
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" width="1200" height="630" role="img" aria-label="${esc(`My AI coding efficiency score: ${v}, ${sc.tier}, estimated. ${100 - v} percent of the last 7 days' spend leaked`)}">
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" width="1200" height="630" role="img" aria-label="${esc(`My AI coding efficiency score: ${v}, ${sc.tier}, estimated. ${100 - v} percent of ${per ? `the spend in ${per.label}` : "the last 7 days' spend"} leaked`)}">
 <title>${esc(title)}</title>
 <style>text{font-family:${SANS};fill:${PAPER.ink}}.mark{font-size:22px;font-weight:800;letter-spacing:-.01em}.when{font-size:17px;fill:${PAPER.muted}}.h{font-family:${SERIF};font-size:48px;font-weight:600}.h2{font-family:${SERIF};font-size:34px}.sub{font-size:22px;fill:${PAPER.muted}}.cap{font-size:15px;fill:${PAPER.muted}}.leg{font-size:19px;font-weight:600}.kept{font-size:20px;font-weight:700;fill:#ffffff}.ask{font-family:${SERIF};font-size:27px;font-weight:600}.cmd{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:17px}.code{font-weight:700;fill:${PAPER.kept}}</style>
 <defs><clipPath id="lvl"><rect x="0" y="${level.toFixed(1)}" width="1200" height="${(base + 60 - level).toFixed(1)}"/></clipPath><clipPath id="bar"><rect x="${X}" y="382" width="${BW}" height="44" rx="10"/></clipPath></defs>
 <rect width="1200" height="630" fill="${PAPER.bg}"/>
 <text x="${X}" y="72" class="mark">Sparelimit</text>
-<text x="1136" y="72" text-anchor="end" class="when">the last 7 days, read on ${esc(c.date)}</text>
+<text x="1136" y="72" text-anchor="end" class="when">${esc(per ? per.label : "the last 7 days")}, read on ${esc(c.date)}</text>
 <text ${numeral} style="fill:${PAPER.empty}">${v}</text>
 <text ${numeral} style="fill:${PAPER.kept}" clip-path="url(#lvl)">${v}</text>
 <text x="${tx}" y="192" class="h">My AI coding efficiency</text>
@@ -105,7 +122,7 @@ ${keptW > 150 ? `<text x="${X + 18}" y="411" class="kept">${v}% kept</text>` : "
 ${legend}
 <text x="${X}" y="520" class="ask">What is yours?</text>
 <text x="${X}" y="550" class="cmd">npm install -g ${esc(INSTALL_URL)}</text>
-<text x="${X}" y="575" class="cmd">sparelimit score --vs=<tspan class="code">${esc(sc.code)}</tspan></text>
+<text x="${X}" y="575" class="cmd">${per ? `sparelimit card ${esc(per.command)}` : `sparelimit score --vs=<tspan class="code">${esc(sc.code)}</tspan>`}</text>
 <text x="${X}" y="608" class="cap">Estimated: spend not lost to cold returns, rework, a heavy start or tokens past the line (${lineText()}).</text>
 </svg>`;
 }

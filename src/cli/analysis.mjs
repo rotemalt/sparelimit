@@ -3,6 +3,7 @@ import { shareCheck } from "./share.mjs";
 import { renderPng } from "../cardpng.mjs";
 import { readScoreHeadline } from "./score.mjs";
 import { buildScore } from "../score.mjs";
+import { parsePeriod } from "../period.mjs";
 import { afterReport } from "../count.mjs";
 import { shareDay, shareLedger, shareWeek } from "../shareview.mjs";
 import { breakdownEquation, breakdownFromTotals } from "../breakdown.mjs";
@@ -393,14 +394,20 @@ export const commands = {
     return;
   },
   "card": async (args) => {
+    const parsed = parsePeriod(args);
+    if ("error" in parsed) {
+      console.error(parsed.error);
+      process.exit(1);
+    }
+    const period = parsed.period;
     const all = replayAll();
     if (!all) {
       console.error(noLogsMessage());
       process.exit(1);
     }
     const habits = buildHabitCard(all.summary, { weeklyLimitUSD: fitLimits(loadCalibration().points).weeklyUSD });
-    const sc = buildScore(all.results);
-    const card = buildCard({ habits, spend: all.summary.spendBreakdownUSD, hideDollars: !args.includes("--with-dollars"), score: { week: sc.week, change: sc.change } });
+    const sc = buildScore(all.results, { period: period.kind === "default" ? null : period });
+    const card = buildCard({ habits, spend: all.summary.spendBreakdownUSD, hideDollars: !args.includes("--with-dollars"), score: { week: sc.week, change: sc.change, period, sessions: sc.windowSessions } });
     const outArg = args.find((a) => a.startsWith("--out="))?.slice(6);
     const dir = path.resolve(outArg || process.cwd());
     fs.mkdirSync(dir, { recursive: true });
@@ -413,7 +420,9 @@ export const commands = {
     if (!png.ok) fs.rmSync(pngPath, { force: true }); // never leave an older picture beside a newer card
     console.log(`✓ Wrote ${path.join(dir, "sparelimit-card.svg")} (an image), ${path.join(dir, "sparelimit-card.html")} (a page)${png.ok ? ` and ${pngPath} (a picture you can post).` : "."}`);
     if (!png.ok && !skipPng) console.log(png.reason === "no-browser" ? "No picture (PNG) was made: no Chrome, Edge or Chromium was found. Open sparelimit-card.html in a browser and take a screenshot to post it." : "No picture (PNG) was made: the browser did not finish. Open sparelimit-card.html in a browser and take a screenshot to post it.");
-    if (card.score) console.log(`The card leads with your score for the last 7 days, ${card.score.value} (${card.score.tier}, estimated), and carries the code ${card.score.code}. Someone else can compare their own week with \`sparelimit score --vs=${card.score.code}\`.`);
+    if (card.score && card.score.period) console.log(`The card leads with your score for ${card.score.period.label}, ${card.score.value} (${card.score.tier}, estimated). It has no compare code: a code is only made for the last 7 days. Others can make their own with \`sparelimit card ${card.score.period.command}\`.`);
+    else if (card.score) console.log(`The card leads with your score for the last 7 days, ${card.score.value} (${card.score.tier}, estimated), and carries the code ${card.score.code}. Someone else can compare their own week with \`sparelimit score --vs=${card.score.code}\`.`);
+    else if (period.kind !== "default") console.log(`There is too little work in ${period.label} to score (under $1), so this card has no score.`);
     console.log(`They hold totals, shares and labels only: no prompts, project names or paths.${card.hideDollars ? " Dollar amounts are left out; add --with-dollars to show them." : " Dollar amounts are shown."}`);
     if (args.includes("--share")) {
       for (const f of ["sparelimit-card.svg", "sparelimit-card.html"]) shareCheck(fs.readFileSync(path.join(dir, f), "utf8"), f);

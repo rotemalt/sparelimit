@@ -1,6 +1,6 @@
 {
   "format": "sparelimit-numbers/1",
-  "as_of": "2026-12-02",
+  "as_of": "2026-12-07",
   "scope": "one machine, one person, first weeks of use",
   "rules_version": 1,
   "period": "everything on that machine up to",
@@ -8,68 +8,68 @@
     {
       "id": "alerts",
       "text": "Alerts that fired",
-      "value": 189,
+      "value": 224,
       "unit": "alerts",
       "label": "derived"
     },
     {
       "id": "acted-on",
       "text": "Alerts acted on",
-      "value": 9,
+      "value": 14,
       "unit": "alerts",
       "label": "derived"
     },
     {
       "id": "ignored",
       "text": "Alerts ignored",
-      "value": 143,
+      "value": 171,
       "unit": "alerts",
       "label": "derived"
     },
     {
       "id": "acted-on-rate",
       "text": "Acted on, out of the alerts where acting or not could be told",
-      "value": 6,
+      "value": 8,
       "unit": "percent",
       "label": "derived"
     },
     {
       "id": "counted-saving",
       "text": "Counted saving",
-      "value": 37.24,
+      "value": 73.08,
       "unit": "USD at list price",
       "label": "estimated"
     },
     {
       "id": "ignored-predicted",
       "text": "What the ignored alerts predicted, which was not saved",
-      "value": 347.86,
+      "value": 412.1,
       "unit": "USD at list price",
       "label": "estimated"
     }
   ],
   "breakdown": {
-    "total": 189,
+    "total": 224,
     "parts": [
       {
         "id": "counted",
         "word": "counted",
-        "n": 9
+        "n": 14
       },
       {
         "id": "ignored",
         "word": "ignored",
-        "n": 143
+        "n": 171
       },
       {
         "id": "unsettled",
         "word": "unsettled",
-        "n": 34
+        "n": 37
       },
       {
         "id": "pending",
         "word": "pending",
-        "n": 2
+        "n": 1
       },
       {
         "id": "stopped",
@@ -82,7 +82,7 @@
   "notCounted": [
     {
       "id": "ignored",
-      "n": 143,
+      "n": 171,
       "text": "you did not act on the alert, so nothing was saved"
     },
     {
@@ -92,12 +92,12 @@
     },
     {
       "id": "no-data",
-      "n": 34,
+      "n": 37,
       "text": "the logs could not settle it (too little spending to compare, or the alert did not apply)"
     },
     {
       "id": "pending",
-      "n": 2,
+      "n": 1,
       "text": "too recent to judge: the window after the alert is not over"
     }
   ],
