@@ -6,6 +6,15 @@ The ledger is the judge: it decides which alerts count as a saving. A judge that
 
 A test fails if a rule or number changes without a new version, if an earlier version's entry in `rules-lock.json` is changed, or if a version has no entry in this file.
 
+## Release 1.3.6 (prepared 2026-12-22, not released yet)
+
+- Sparelimit can now be installed as a Claude Code plugin. The plugin starts the same local MCP server as `sparelimit mcp` and adds one skill, "where my limit went".
+- A new read-only MCP tool, `sparelimit_replay_past`: your AI tool can replay the sessions already on your machine and say where the spend went, how many sessions would have got a warning or a stop, and what coming back to a cold cache cost. It needs no active session and takes no arguments.
+- The answer carries a label on every figure (derived or estimated) and says what it is not: a session that would have got a warning is not a saving.
+- Privacy, said exactly: the plugin opens no connection. What the tool answers (totals and counts only: no prompts, no file names) becomes part of your conversation with your AI tool, like any tool answer.
+- The optional count's two addresses now belong to the 1.3.6 release, as the rule says.
+- The ledger's rules are unchanged: still rules version 1.
+
 ## Release 1.3.5 (released 2026-12-07)
 
 - `sparelimit card` can now cover more than the last 7 days: `--days=N` (1 to 366), `--month=2026-10` for one calendar month, or `--from=2026-10-01 [--to=2026-10-31]` for a range of days. Days are your local calendar days, as in the score.

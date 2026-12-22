@@ -1,13 +1,14 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { handleMcpLine, MCP_TOOLS, MCP_VERSIONS } from "../src/mcp.mjs";
+import { handleMcpLine, MCP_TOOLS, MCP_VERSIONS, pastReplayAnswer } from "../src/mcp.mjs";
 import { ROOT } from "./helpers.mjs";
 import path from "node:path";
 
 const report = { confidence: "derived", pricesAsOf: "2026-11-01", flowStatus: "ok", statusLevel: "ok", shouldStop: false, preActionAlert: null, tokens: { latestTurnContext: 1, total: 2, cacheReadRatio: 3 }, reReadFiles: [{ basename: "a.js", reads: 2, writes: 1 }], handoffPrompt: "H", sessionId: "s", realCostUSD: 1, nextTurnCostUSD: 0.1, potentialSavingsUSD: 0, touchedFiles: [] };
 const calls = { sync: 0, reset: 0 };
-const deps = (r = report) => ({ getReport: () => r, sync: () => calls.sync++, reset: () => calls.reset++ });
+const summary = { sessions: 4, totalCostUSD: 100, sessionsWithWarning: 3, sessionsWithStop: 1, spendAfterFirstStopUSD: 12, spendBreakdownUSD: { cacheReadUSD: 54, startContextUSD: 10, cacheWriteUSD: 30, outputUSD: 16 }, breaks: { messages: 7, over60min: 2, extraVsWarmUSD: 9 }, earlierReset: { sessionsModelled: 2, netSavingUSD: 10, netSavingLowUSD: 7, netSavingHighUSD: 11 }, byRule: { "context-high": 3 } };
+const deps = (r = report, replay = { summary }) => ({ getReport: () => r, sync: () => calls.sync++, reset: () => calls.reset++, getReplay: () => replay });
 const send = (m, d = deps()) => {
   const out = handleMcpLine(typeof m === "string" ? m : JSON.stringify({ jsonrpc: "2.0", ...m }), d);
   return out === null ? null : JSON.parse(out);
@@ -65,8 +66,31 @@ test("a tool that cannot do its job says so with isError inside a normal result;
 
 test("tools declare whether they read or act, and each takes an object with no extra properties", () => {
   const listed = send({ id: 1, method: "tools/list" }).result.tools;
-  assert.deepEqual(listed.map((t) => [t.name, t.annotations.readOnlyHint]), [["sparelimit_check_guardrail", true], ["sparelimit_get_telemetry", true], ["sparelimit_request_reset", false]]);
+  assert.deepEqual(listed.map((t) => [t.name, t.annotations.readOnlyHint]), [["sparelimit_check_guardrail", true], ["sparelimit_get_telemetry", true], ["sparelimit_replay_past", true], ["sparelimit_request_reset", false]]);
   for (const t of MCP_TOOLS) assert.equal(t.inputSchema.additionalProperties, false);
+});
+
+test("replay_past needs no active session, labels every figure, says what it is not, and never resets or syncs", () => {
+  const before = { ...calls };
+  const a = send({ id: 1, method: "tools/call", params: { name: "sparelimit_replay_past" } }, deps(null));
+  assert.equal(a.result.isError, undefined, "it answers with no active transcript");
+  const body = JSON.parse(a.result.content[0].text);
+  assert.equal(body.sessions, 4);
+  assert.equal(body.sessionsThatWouldHaveGotAWarning, 3);
+  assert.equal(body.confidence.ifEveryLongSessionHadBeenResetAt60Pct, "estimated");
+  assert.equal(body.confidence.totalCostUSD, "derived");
+  assert.match(body.whatThisIsNot[0], /Not a saving/);
+  assert.match(body.privacy, /Sparelimit itself sends nothing/);
+  assert.match(body.privacy, /becomes part of your conversation/, "it does not say nothing leaves the machine: the answer goes to the AI tool");
+  assert.deepEqual(calls, before, "it neither syncs status files nor resets");
+  assert.deepEqual(pastReplayAnswer(summary), body);
+  const none = send({ id: 2, method: "tools/call", params: { name: "sparelimit_replay_past" } }, deps(null, null));
+  assert.equal(none.result.isError, true);
+  assert.match(none.result.content[0].text, /nothing to replay/);
+  const boom = send({ id: 3, method: "tools/call", params: { name: "sparelimit_replay_past" } }, { ...deps(), getReplay: () => { throw new Error("cache locked"); } });
+  assert.equal(boom.result.isError, true);
+  assert.match(boom.result.content[0].text, /cache locked/);
+  assert.equal(send({ id: 4, method: "tools/call", params: { name: "sparelimit_replay_past", arguments: { days: 7 } } }).error.code, -32602, "it takes no arguments");
 });
 
 test("over a real stdio pipe: replies come one per request and a notification in between adds none", () => {

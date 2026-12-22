@@ -1,0 +1,25 @@
+{
+  "name": "sparelimit",
+  "version": "1.3.6",
+  "description": "Why does my AI coding limit run out? Replays the Claude Code sessions already on your machine and shows where the spend went, which sessions would have got a warning, and what coming back to a cold cache cost. Read-only and computed locally: no account, no key, and the plugin opens no connection. It reports what was measured and labels every estimate; it never calls an alert a saving.",
+  "author": {
+    "name": "Rotem Alt"
+  },
+  "homepage": "https://rotemalt.github.io/sparelimit/",
+  "repository": "https://github.com/rotemalt/sparelimit",
+  "license": "MIT",
+  "keywords": [
+    "claude-code",
+    "usage-limit",
+    "rate-limit",
+    "tokens",
+    "token-cost",
+    "context-window",
+    "prompt-cache",
+    "local",
+    "mcp"
+  ],
+  "network": {
+    "hosts": []
+  }
+}

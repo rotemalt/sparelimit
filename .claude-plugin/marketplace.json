@@ -1,0 +1,14 @@
+{
+  "name": "sparelimit",
+  "description": "Sparelimit: see where your AI coding limit went, locally and read-only.",
+  "owner": {
+    "name": "Rotem Alt"
+  },
+  "plugins": [
+    {
+      "name": "sparelimit",
+      "source": "./",
+      "description": "Why does my AI coding limit run out? A local, read-only replay of your past Claude Code sessions."
+    }
+  ]
+}

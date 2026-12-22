@@ -2,7 +2,8 @@
 import readline from "node:readline";
 import { VERSION } from "./constants.mjs";
 import { analyzeTranscript, executeReset, notifyOS, printTerminalHUD, syncStatusFiles } from "./report.mjs";
-import { discoverTranscripts } from "./transcripts.mjs";
+import { discoverTranscripts, replayAll } from "./transcripts.mjs";
+import { METHOD_FOOTER } from "./constants.mjs";
 
 /**
  * Live Watcher Loop (Daemon)
@@ -58,7 +59,9 @@ export function startWatcher(customPath, modelKey = null) {
  *   - bad JSON is -32700, a message that is not a request object -32600, an unknown method -32601, bad parameters -32602 (an unknown tool
  *     name included, as the spec says);
  *   - a tool that ran but could not do its job (no transcript yet) answers with `isError: true` inside a normal result, so the agent sees it;
- *   - tools say whether they only read (`readOnlyHint`) or act (`sparelimit_request_reset` writes a handoff file and the clipboard).
+ *   - tools say whether they only read (`readOnlyHint`) or act (`sparelimit_request_reset` writes a handoff file and the clipboard);
+ *   - `sparelimit_replay_past` needs no active session: it reads the logs already on this machine, so an agent can try Sparelimit on its
+ *     user's own history before recommending it. It reports what would have been warned about, never a saving.
  */
 export const MCP_VERSIONS = ["2025-06-18", "2025-03-26", "2024-11-05"];
 
@@ -76,6 +79,12 @@ export const MCP_TOOLS = [
     annotations: { title: "Session telemetry", readOnlyHint: true, openWorldHint: false }
   },
   {
+    name: "sparelimit_replay_past",
+    description: "Why does my AI coding limit run out? Replays the Claude Code sessions already on this machine and reports where the spend went, how many sessions would have got a warning or a stop, and what coming back to a cold cache cost. Read-only and computed locally: Sparelimit opens no connection. It reports what would have been flagged, not a saving.",
+    inputSchema: { type: "object", properties: {}, additionalProperties: false },
+    annotations: { title: "Replay past sessions", readOnlyHint: true, openWorldHint: false }
+  },
+  {
     name: "sparelimit_request_reset",
     description: "Trigger surgical context reset and generate 1-shot handoff prompt for fresh chat. Acts: writes the handoff file and copies it to the clipboard.",
     inputSchema: { type: "object", properties: {}, additionalProperties: false },
@@ -88,9 +97,37 @@ const fail = (/** @type {any} */ id, /** @type {number} */ code, /** @type {stri
 const text = (/** @type {string} */ t, isError = false) => ({ content: [{ type: "text", text: t }], ...(isError ? { isError: true } : {}) });
 
 /**
+ * What `sparelimit_replay_past` answers: the replay's own summary, cut down to the figures an agent can repeat to its user, each with its
+ * label, and the limits of the claim said in the answer itself so they travel with the numbers.
+ * @param {any} s the summary `summarize` built
+ */
+export function pastReplayAnswer(s) {
+  return {
+    sessions: s.sessions,
+    totalCostUSD: s.totalCostUSD,
+    sessionsThatWouldHaveGotAWarning: s.sessionsWithWarning,
+    sessionsThatWouldHaveBeenStopped: s.sessionsWithStop,
+    spentAfterTheFirstStopUSD: s.spendAfterFirstStopUSD,
+    whereTheSpendWentUSD: { resendingTheConversation: s.spendBreakdownUSD.cacheReadUSD, ofWhichFixedStartingContext: s.spendBreakdownUSD.startContextUSD, addingNewContent: s.spendBreakdownUSD.cacheWriteUSD, whatTheAIWrote: s.spendBreakdownUSD.outputUSD },
+    comingBackToAColdCache: { times: s.breaks.messages, afterMoreThanAnHour: s.breaks.over60min, extraOverAWarmCacheUSD: s.breaks.extraVsWarmUSD },
+    ifEveryLongSessionHadBeenResetAt60Pct: { sessionsModelled: s.earlierReset.sessionsModelled, modelledSavingUSD: s.earlierReset.netSavingUSD, lowUSD: s.earlierReset.netSavingLowUSD, highUSD: s.earlierReset.netSavingHighUSD },
+    rulesThatFired: s.byRule,
+    confidence: { totalCostUSD: "derived", spentAfterTheFirstStopUSD: "derived", whereTheSpendWentUSD: "derived", comingBackToAColdCache: "derived", ifEveryLongSessionHadBeenResetAt60Pct: "estimated" },
+    whatThisIsNot: [
+      "Not a saving. A session that would have got a warning is one where an alert would have fired; nothing says the user would have acted on it.",
+      "Money spent after the first stop is money spent later in those sessions, not money that would have been saved.",
+      "The modelled figure is an estimate of a different behaviour, not something that was measured.",
+      "Dollars are API-equivalent at list price. On a subscription this is limit used, not money paid."
+    ],
+    privacy: "Computed on this machine from logs already on it. Sparelimit itself sends nothing anywhere. This answer (totals and counts only: no prompts, no file names) becomes part of your conversation with your AI tool, like any tool answer.",
+    method: METHOD_FOOTER
+  };
+}
+
+/**
  * One line in, the reply line out (or null when none is due).
  * @param {string} line
- * @param {{ getReport: () => any, sync: (report: any) => void, reset: (report: any) => void }} deps
+ * @param {{ getReport: () => any, sync: (report: any) => void, reset: (report: any) => void, getReplay: () => any }} deps
  * @returns {string | null}
  */
 export function handleMcpLine(line, deps) {
@@ -130,6 +167,17 @@ export function handleMcpLine(line, deps) {
     if (args.target_file !== undefined && typeof args.target_file !== "string") return reply(fail(id, -32602, "Invalid params: `target_file` must be a string"));
     const extra = Object.keys(args).filter((k) => !(k in tool.inputSchema.properties));
     if (extra.length) return reply(fail(id, -32602, `Invalid params: unexpected argument ${extra.join(", ")}`));
+
+    if (params.name === "sparelimit_replay_past") {
+      let all;
+      try {
+        all = deps.getReplay();
+      } catch (err) {
+        return reply(ok(id, text(`Could not replay the past sessions: ${err instanceof Error ? err.message : String(err)}`, true)));
+      }
+      if (!all || !all.summary?.sessions) return reply(ok(id, text("No past Claude Code sessions were found on this machine, so there is nothing to replay yet.", true)));
+      return reply(ok(id, text(JSON.stringify(pastReplayAnswer(all.summary), null, 2))));
+    }
 
     let report;
     try {
@@ -189,7 +237,8 @@ export function startMcpServer(customPath, modelKey = null) {
       return latest ? analyzeTranscript(latest.filePath, modelKey) : null;
     },
     sync: syncStatusFiles,
-    reset: executeReset
+    reset: executeReset,
+    getReplay: replayAll
   };
   rl.on("line", (line) => {
     const out = handleMcpLine(line, deps);

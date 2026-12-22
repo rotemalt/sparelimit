@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "sparelimit": {
+      "command": "node",
+      "args": ["${CLAUDE_PLUGIN_ROOT}/sparelimit.mjs", "mcp"]
+    }
+  }
+}

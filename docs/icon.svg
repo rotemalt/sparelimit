@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <rect width="1024" height="1024" fill="#0a111c"/>
+  <!-- the whole limit: a ring. r=300, circumference 1884.96 -->
+  <circle cx="512" cy="512" r="300" fill="none" stroke="#243247" stroke-width="112"/>
+  <!-- the part kept spare: 30% of the ring, starting at the top, going clockwise -->
+  <circle cx="512" cy="512" r="300" fill="none" stroke="#7b97ff" stroke-width="112" stroke-linecap="round"
+          stroke-dasharray="565.5 1884.96" transform="rotate(-90 512 512)"/>
+  <!-- the point where the alert fires -->
+  <circle cx="512" cy="512" r="74" fill="#ff7459"/>
+</svg>
