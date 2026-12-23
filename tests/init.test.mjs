@@ -4,7 +4,7 @@ import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { buildSettingsPatch, hasCommentMarker, removeSparelimit } from "../src/init.mjs";
+import { buildSettingsPatch, hasCommentMarker, removeSparelimit, shellWord } from "../src/init.mjs";
 
 const cmd = "/usr/bin/node /opt/sparelimit/sparelimit.mjs";
 
@@ -91,4 +91,25 @@ test("a payload appended as a heredoc reaches the command and is never run by th
   assert.equal(r.stdout.trim(), payload);
   assert.equal(fs.existsSync(path.join(dir, "ran")), false);
   fs.rmSync(dir, { recursive: true, force: true });
+});
+
+test("a path is quoted only when the shell would act on it, and Windows paths get forward slashes", () => {
+  assert.equal(shellWord("/opt/homebrew/bin/node", "darwin"), "/opt/homebrew/bin/node");
+  assert.equal(shellWord("/Users/a b/x.mjs", "darwin"), "'/Users/a b/x.mjs'");
+  assert.equal(shellWord("/a'b/$(x)", "darwin"), "'/a'\\''b/$(x)'");
+  assert.equal(shellWord("C:\\Program Files\\nodejs\\node.exe", "win32"), "'C:/Program Files/nodejs/node.exe'");
+  assert.equal(shellWord("C:\\tools\\sparelimit.mjs", "win32"), "C:/tools/sparelimit.mjs");
+});
+
+test("re-running init repairs unquoted paths, keeps a chained line, and leaves hooks that are not ours alone", () => {
+  const nodeBin = "/usr/bin/node";
+  const self = "/my apps/sparelimit.mjs";
+  const theirs = { matcher: "*", hooks: [{ type: "command", command: `${nodeBin} ${self} hook mine` }] };
+  const ours = { matcher: "*", hooks: [{ type: "command", command: `${nodeBin} ${self} hook pretooluse ${OLD}` }] };
+  const existing = { statusLine: { type: "command", command: `${nodeBin} ${self} statusline --chain='a b.sh' --sparelimit-managed` }, hooks: { PreToolUse: [theirs, ours] } };
+  const once = buildSettingsPatch(existing, { nodeBin, self, platform: "linux" }).settings;
+  assert.deepEqual(once.hooks.PreToolUse[0], theirs);
+  assert.equal(once.hooks.PreToolUse[1].hooks[0].command, `${nodeBin} '${self}' hook pretooluse --sparelimit-managed`);
+  assert.equal(once.statusLine.command, `${nodeBin} '${self}' statusline --chain='a b.sh' --sparelimit-managed`);
+  assert.deepEqual(buildSettingsPatch(once, { nodeBin, self, platform: "linux" }).settings, once, "a second run changes nothing");
 });

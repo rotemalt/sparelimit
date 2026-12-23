@@ -127,3 +127,37 @@ test("the installed commands work through a real shell: the real hook reads the 
   assert.equal(fs.existsSync(path.join(h, "state", "empty-calls.json")), false, "no call arrived empty");
   fs.rmSync(h, { recursive: true, force: true });
 });
+
+test("the installed commands work when the node and Sparelimit folders have a space and a quote, and init repairs commands written before that worked", { skip: process.platform === "win32" }, () => {
+  const h = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "sparelimit-space-")));
+  const app = path.join(h, "Alt's apps", "spare limit");
+  for (const f of ["sparelimit.mjs", "package.json", "src", "data"]) fs.cpSync(path.join(ROOT, f), path.join(app, f), { recursive: true });
+  const bin = path.join(h, "my node's bin");
+  fs.mkdirSync(bin);
+  fs.symlinkSync(process.execPath, path.join(bin, "node"));
+  const env = { ...process.env, HOME: h, SPARELIMIT_HOME: path.join(h, "state"), PATH: `${bin}${path.delimiter}${process.env.PATH}` };
+  const self = path.join(app, "sparelimit.mjs");
+  const file = path.join(h, ".claude", "settings.json");
+  const init = () => assert.equal(spawnSync(process.execPath, [self, "init", "--apply"], { encoding: "utf8", env }).status, 0);
+  const check = (/** @type {string} */ when) => {
+    const s = JSON.parse(fs.readFileSync(file, "utf8"));
+    assert.equal(s.hooks.PreToolUse.length, 1, `${when}: installed once`);
+    const sh = (/** @type {string} */ command, /** @type {any} */ payload) => spawnSync("sh", ["-c", command], { input: JSON.stringify({ session_id: "space", ...payload }), encoding: "utf8", env });
+    for (const group of [s.hooks.PreToolUse, s.hooks.UserPromptSubmit]) {
+      assert.ok(group[0].hooks[0].command.includes("my node"), "the test really covers a node path with a space");
+      const r = sh(group[0].hooks[0].command, { tool_name: "Read", tool_input: { when } });
+      assert.equal(r.status, 0, `${when}: ${r.stderr}`);
+    }
+    assert.match(sh(s.statusLine.command, { context_window: { used_percentage: 61 } }).stdout, /ctx 61%/, `${when}: status line`);
+  };
+
+  init();
+  check("fresh install");
+  const raw = `${path.join(bin, "node")} ${self}`;
+  const old = (/** @type {string} */ arg) => [{ matcher: "*", hooks: [{ type: "command", command: `${raw} hook ${arg} --sparelimit-managed`, timeout: 5 }] }];
+  fs.writeFileSync(file, JSON.stringify({ statusLine: { type: "command", command: `${raw} statusline --sparelimit-managed` }, hooks: { PreToolUse: old("pretooluse"), UserPromptSubmit: old("userpromptsubmit") } }));
+  init();
+  check("repaired");
+  assert.equal(fs.existsSync(path.join(h, "state", "empty-calls.json")), false);
+  fs.rmSync(h, { recursive: true, force: true });
+});

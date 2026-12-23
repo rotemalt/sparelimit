@@ -8,6 +8,7 @@ A test fails if a rule or number changes without a new version, if an earlier ve
 
 ## Next release (not released yet)
 
+- Sparelimit now works when it, or Node, is installed in a folder with a space or another special character in its path. The installed commands did not quote the path, so the hooks and the status line did not start. If that is you, run `sparelimit init --apply` once more: it repairs them. Checked on macOS; Windows paths are written in a form its shell accepts, but Windows is still not tested.
 - `sparelimit doctor` now says when hook calls arrived empty in the last 7 days: Sparelimit saw nothing of those calls and let them through. It is the sign that was missed in the problem fixed in 1.3.6. Only a count and two times are kept, on your machine; `sparelimit init --apply` starts the count again.
 - The ledger's rules are unchanged: still rules version 1.
 

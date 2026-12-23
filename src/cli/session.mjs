@@ -103,7 +103,6 @@ export const commands = {
       const onPath = execSync("command -v node", { encoding: "utf8", shell: "/bin/sh" }).trim();
       if (onPath && fs.realpathSync(onPath) === fs.realpathSync(process.execPath)) nodeBin = onPath;
     } catch {}
-    const sparelimitCmd = `${nodeBin} ${self}`;
     const existing = readJson(settingsPath, {});
     if (args.includes("--uninstall")) {
       fs.copyFileSync(settingsPath, `${settingsPath}.sparelimit-backup-${Date.now()}`);
@@ -111,7 +110,7 @@ export const commands = {
       console.log(`✓ Removed sparelimit from ${settingsPath} (backup saved next to it).`);
       return;
     }
-    const { settings, notes } = buildSettingsPatch(existing, { sparelimitCmd, chainExisting: args.includes("--chain-existing"), postHooks: args.includes("--post-hooks") });
+    const { settings, notes } = buildSettingsPatch(existing, { nodeBin, self, chainExisting: args.includes("--chain-existing"), postHooks: args.includes("--post-hooks") });
     console.log(notes.map((n) => `• ${n}`).join("\n"));
     if (!args.includes("--apply")) {
       console.log(`\nDry run. These keys would be written to ${settingsPath}:\n`);
