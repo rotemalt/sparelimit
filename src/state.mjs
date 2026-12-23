@@ -33,6 +33,8 @@ export const auditPath = () => path.join(stateDir(), "audit.jsonl");
 export const quotaLogPath = () => path.join(stateDir(), "quota-log.jsonl");
 export const overridePath = () => path.join(stateDir(), "override.json");
 export const probePath = () => path.join(stateDir(), "probe.json");
+/** How many hook calls arrived with nothing readable in them, and when. Counts and times only. */
+export const emptyCallsPath = () => path.join(stateDir(), "empty-calls.json");
 export const configPath = () => path.join(stateDir(), "config.json");
 
 export function appendJsonl(/** @type {string} */ file, /** @type {any} */ obj) {

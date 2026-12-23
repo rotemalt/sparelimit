@@ -81,3 +81,15 @@ test("sparelimit act is the same as sparelimit reset: one short word to act on a
   assert.equal(r.status, 1);
   assert.match(r.stderr, /No active agent transcript found/, "it runs the reset path, not 'no command called act'");
 });
+
+test("doctor reports hook calls that arrived empty, and init --apply starts the count again", () => {
+  const h = fs.mkdtempSync(path.join(os.tmpdir(), "sparelimit-empty-"));
+  const env = { HOME: h, USERPROFILE: h, SPARELIMIT_HOME: path.join(h, "state") };
+  assert.doesNotMatch(run(["doctor"], "", env).stdout, /arrived empty/);
+  assert.equal(run(["hook", "pretooluse"], "", env).status, 0);
+  assert.equal(run(["hook", "pretooluse"], "{ not json", env).status, 0);
+  assert.match(run(["doctor"], "", env).stdout, /✘ 2 hook calls arrived empty/);
+  assert.equal(run(["init", "--apply"], "", env).status, 0);
+  assert.doesNotMatch(run(["doctor"], "", env).stdout, /arrived empty/);
+  fs.rmSync(h, { recursive: true, force: true });
+});

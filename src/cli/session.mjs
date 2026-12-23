@@ -12,7 +12,7 @@ import { handleHook } from "../hook.mjs";
 import { handleStatusline } from "../collector.mjs";
 import { loadCalibration } from "../planestimate.mjs";
 import { loadPricing as loadPricingForHealth, pricingHealth } from "../pricing.mjs";
-import { overridePath, probePath, readJson, stateDir, writeJsonAtomic } from "../state.mjs";
+import { emptyCallsPath, overridePath, probePath, readJson, stateDir, writeJsonAtomic } from "../state.mjs";
 import { parseTranscript } from "../adapters/index.mjs";
 import { loadConfig } from "../config.mjs";
 import { evaluatePlaybooks } from "../playbooks.mjs";
@@ -122,6 +122,7 @@ export const commands = {
     fs.mkdirSync(path.dirname(settingsPath), { recursive: true });
     if (fs.existsSync(settingsPath)) fs.copyFileSync(settingsPath, `${settingsPath}.sparelimit-backup-${Date.now()}`);
     fs.writeFileSync(settingsPath, JSON.stringify(settings, null, 2) + "\n");
+    fs.rmSync(emptyCallsPath(), { force: true }); // counted under the commands just replaced: start again, so doctor speaks about the new ones
     console.log(`\n✓ Wrote ${settingsPath}. Restart Claude Code sessions to pick it up.`);
     return;
   },
@@ -196,6 +197,9 @@ export const commands = {
     console.log(`${ok(installed)} installed in Claude Code settings (status line + hooks)${installed ? "" : "  → run: sparelimit init --apply"}`);
     if (hasCommentMarker(settings)) console.log(`✘ the installed hook commands are the old form: with some agents (seen with Grok's) the shell can run parts of a tool call as commands  → run: sparelimit init --apply`);
     console.log(`${ok(hookNewest)} hooks have run (last: ${ago(hookNewest)})${hookNewest ? "" : "  → start a new Claude Code session after installing"}`);
+    const empty = readJson(emptyCallsPath());
+    if (empty?.count && Date.now() - empty.lastAt < 7 * 86400e3)
+      console.log(`✘ ${empty.count} hook call${empty.count === 1 ? "" : "s"} arrived empty (last: ${ago(empty.lastAt)}): Sparelimit saw nothing of those tool calls or prompts and let them through  → run: sparelimit init --apply, then restart your agents. If it comes back, an agent is running the hooks in a way Sparelimit does not understand: please report it (see SECURITY.md)`);
     console.log(`${ok(snaps.length)} status line has reported (${snaps.length} session${snaps.length === 1 ? "" : "s"}, last: ${ago(newest)})`);
     if (!snaps.length) console.log(`   The status line runs in the terminal version of Claude Code, but not (so far) in the Desktop app. For exact 5-hour and weekly numbers, run Claude Code in a terminal.\n   Meanwhile: sparelimit calibrate / sparelimit plan estimate it from your logs.`);
     console.log(`${ok(quotaRows)} plan-limit history rows recorded: ${quotaRows}`);

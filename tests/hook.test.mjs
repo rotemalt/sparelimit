@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import { handleHook } from "../src/hook.mjs";
-import { snapshotPath, writeJsonAtomic, overridePath, auditPath, configPath } from "../src/state.mjs";
+import { emptyCallsPath, readJson, snapshotPath, writeJsonAtomic, overridePath, auditPath, configPath } from "../src/state.mjs";
 import { tempSparelimitHome } from "./helpers.mjs";
 
 const NOW = 1_800_000_000_000;
@@ -88,5 +88,8 @@ test("a missing or unreadable payload is allowed and never counted as a loop", (
   tempSparelimitHome();
   for (let i = 0; i < 60; i++) for (const input of [{}, null, { session_id: "s1" }]) assert.deepEqual(handleHook("pretooluse", input, { now: NOW + i }), { stdout: "", stderr: "", exit: 0 });
   assert.deepEqual(handleHook("userpromptsubmit", {}, { now: NOW }), { stdout: "", stderr: "", exit: 0 });
-  assert.equal(fs.existsSync(auditPath()), false, "nothing is logged");
+  assert.equal(fs.existsSync(auditPath()), false, "nothing is logged as a finding");
+  assert.deepEqual(readJson(emptyCallsPath()), { count: 181, firstAt: NOW, lastAt: NOW }, "but it is counted, so doctor can say it");
+  pre();
+  assert.equal(readJson(emptyCallsPath()).count, 181, "a normal call is not counted");
 });

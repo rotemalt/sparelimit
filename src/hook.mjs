@@ -10,7 +10,7 @@ import { scheduleScore, scoreLineOnce, holdScoreToday } from "./scorecache.mjs";
 import { scheduleClientBudgets, clientBudgetLine, overallBudgetLine } from "./clientalert.mjs";
 import { evaluatePlaybooks } from "./playbooks.mjs";
 import { claudeConfigDirs } from "./accounts.mjs";
-import { readJson, writeJsonAtomic, appendJsonl, snapshotPath, sessionStatePath, auditPath, overridePath, configPath, probePath } from "./state.mjs";
+import { readJson, writeJsonAtomic, appendJsonl, snapshotPath, sessionStatePath, auditPath, overridePath, configPath, probePath, emptyCallsPath } from "./state.mjs";
 import fs from "node:fs";
 import { trimBashOutput } from "./trim.mjs";
 
@@ -38,8 +38,12 @@ export function handleHook(/** @type {any} */ event, /** @type {any} */ input, {
 
 function run(/** @type {any} */ event, /** @type {any} */ input, /** @type {number} */ now, /** @type {any} */ refresh, /** @type {any} */ notifyFn) {
   // A payload that never arrived (or could not be read) says nothing about the call. Counting it would make every such call look identical
-  // to the last one and end in a loop block, so allow it and record nothing.
-  if (event === "pretooluse" ? typeof input?.tool_name !== "string" : typeof input?.session_id !== "string") return { stdout: "", stderr: "", exit: 0 };
+  // to the last one and end in a loop block, so allow it. It does mean the guard saw nothing, so count it for `sparelimit doctor`.
+  if (event === "pretooluse" ? typeof input?.tool_name !== "string" : typeof input?.session_id !== "string") {
+    const seen = readJson(emptyCallsPath());
+    writeJsonAtomic(emptyCallsPath(), { count: (Number(seen?.count) || 0) + 1, firstAt: Number(seen?.firstAt) || now, lastAt: now });
+    return { stdout: "", stderr: "", exit: 0 };
+  }
   const sessionId = input.session_id;
   if (event === "posttoolusefailure" || event === "posttooluse") return postTool(event, input, now);
   let snapshot = readJson(snapshotPath(sessionId));

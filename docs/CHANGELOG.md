@@ -6,6 +6,11 @@ The ledger is the judge: it decides which alerts count as a saving. A judge that
 
 A test fails if a rule or number changes without a new version, if an earlier version's entry in `rules-lock.json` is changed, or if a version has no entry in this file.
 
+## Next release (not released yet)
+
+- `sparelimit doctor` now says when hook calls arrived empty in the last 7 days: Sparelimit saw nothing of those calls and let them through. It is the sign that was missed in the problem fixed in 1.3.6. Only a count and two times are kept, on your machine; `sparelimit init --apply` starts the count again.
+- The ledger's rules are unchanged: still rules version 1.
+
 ## Release 1.3.6 (released 2026-12-23)
 
 - Sparelimit can now be installed as a Claude Code plugin. The plugin starts the same local MCP server as `sparelimit mcp` and adds one skill, "where my limit went".
