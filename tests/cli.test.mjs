@@ -93,3 +93,37 @@ test("doctor reports hook calls that arrived empty, and init --apply starts the 
   assert.doesNotMatch(run(["doctor"], "", env).stdout, /arrived empty/);
   fs.rmSync(h, { recursive: true, force: true });
 });
+
+// End to end, the way Grok's agent does it: the real `init --apply` writes the settings, the commands are read back from that file, and a shell runs
+// them with the payload appended as a heredoc. The real sparelimit.mjs is at the other end, so a call that goes wrong anywhere on the way shows here.
+test("the installed commands work through a real shell: the real hook reads the heredoc payload, and the shell runs none of it", { skip: process.platform === "win32" }, () => {
+  const h = fs.mkdtempSync(path.join(os.tmpdir(), "sparelimit-e2e-"));
+  const env = { ...process.env, HOME: h, SPARELIMIT_HOME: path.join(h, "state") };
+  assert.equal(run(["init", "--apply"], "", env).status, 0);
+  const settings = JSON.parse(fs.readFileSync(path.join(h, ".claude", "settings.json"), "utf8"));
+  const ran = path.join(h, "ran");
+  const text = `\`touch ${ran}\` $(touch ${ran})`;
+  const shells = ["/bin/sh", "/bin/bash", "/bin/zsh"].filter((s) => fs.existsSync(s));
+  assert.ok(shells.length > 0);
+  for (const shell of shells) {
+    const session_id = `e2e-${path.basename(shell)}`;
+    const send = (/** @type {string} */ command, /** @type {any} */ payload) => spawnSync(shell, ["-c", `${command} <<'EOF'\n${JSON.stringify({ session_id, cwd: h, ...payload })}\nEOF`], { encoding: "utf8", env });
+
+    const pre = settings.hooks.PreToolUse[0].hooks[0].command;
+    const call = { tool_name: "Write", tool_input: { file_path: "/x", content: text } };
+    for (let i = 1; i <= 7; i++) assert.equal(send(pre, call).status, 0, `${shell}: call ${i} is allowed`);
+    const blocked = send(pre, call);
+    assert.equal(blocked.status, 2, `${shell}: ${blocked.stderr}`);
+    assert.match(blocked.stderr, /Write was called 8 times in a row/, "the block names the real tool, so the hook read the payload");
+    assert.equal(send(pre, { tool_name: "Read", tool_input: { file_path: text } }).status, 0, `${shell}: a different call is allowed again`);
+
+    const prompt = send(settings.hooks.UserPromptSubmit[0].hooks[0].command, { prompt: text });
+    assert.equal(prompt.status, 0, prompt.stderr);
+    const line = send(settings.statusLine.command, { context_window: { used_percentage: 61 }, note: text });
+    assert.equal(line.status, 0, line.stderr);
+    assert.match(line.stdout, /ctx 61%/, `${shell}: the status line read its payload`);
+  }
+  assert.equal(fs.existsSync(ran), false, "nothing in a payload was executed");
+  assert.equal(fs.existsSync(path.join(h, "state", "empty-calls.json")), false, "no call arrived empty");
+  fs.rmSync(h, { recursive: true, force: true });
+});
