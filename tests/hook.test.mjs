@@ -83,3 +83,10 @@ test("fails open: if state cannot be written, the action is allowed", () => {
   assert.equal(r.exit, 0);
   fs.rmSync(dir);
 });
+
+test("a missing or unreadable payload is allowed and never counted as a loop", () => {
+  tempSparelimitHome();
+  for (let i = 0; i < 60; i++) for (const input of [{}, null, { session_id: "s1" }]) assert.deepEqual(handleHook("pretooluse", input, { now: NOW + i }), { stdout: "", stderr: "", exit: 0 });
+  assert.deepEqual(handleHook("userpromptsubmit", {}, { now: NOW }), { stdout: "", stderr: "", exit: 0 });
+  assert.equal(fs.existsSync(auditPath()), false, "nothing is logged");
+});

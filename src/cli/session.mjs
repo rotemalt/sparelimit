@@ -4,7 +4,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { analyzeSetup, recommend, usedMcpServers } from "../setupweight.mjs";
-import { buildSettingsPatch, removeSparelimit } from "../init.mjs";
+import { buildSettingsPatch, hasCommentMarker, removeSparelimit } from "../init.mjs";
 import { clearLock, readPlanCache, refreshPlanCache } from "../plancache.mjs";
 import { discoverTranscripts } from "../transcripts.mjs";
 import { execSync } from "node:child_process";
@@ -194,6 +194,7 @@ export const commands = {
     const ago = (/** @type {any} */ ms) => (ms ? `${Math.round((Date.now() - ms) / 60e3)} min ago` : "never");
     console.log(`\nsparelimit doctor`);
     console.log(`${ok(installed)} installed in Claude Code settings (status line + hooks)${installed ? "" : "  → run: sparelimit init --apply"}`);
+    if (hasCommentMarker(settings)) console.log(`✘ the installed hook commands are the old form: with some agents (seen with Grok's) the shell can run parts of a tool call as commands  → run: sparelimit init --apply`);
     console.log(`${ok(hookNewest)} hooks have run (last: ${ago(hookNewest)})${hookNewest ? "" : "  → start a new Claude Code session after installing"}`);
     console.log(`${ok(snaps.length)} status line has reported (${snaps.length} session${snaps.length === 1 ? "" : "s"}, last: ${ago(newest)})`);
     if (!snaps.length) console.log(`   The status line runs in the terminal version of Claude Code, but not (so far) in the Desktop app. For exact 5-hour and weekly numbers, run Claude Code in a terminal.\n   Meanwhile: sparelimit calibrate / sparelimit plan estimate it from your logs.`);

@@ -6,12 +6,18 @@ The ledger is the judge: it decides which alerts count as a saving. A judge that
 
 A test fails if a rule or number changes without a new version, if an earlier version's entry in `rules-lock.json` is changed, or if a version has no entry in this file.
 
-## Release 1.3.6 (prepared 2026-12-22, not released yet)
+## Release 1.3.6 (released 2026-12-23)
 
 - Sparelimit can now be installed as a Claude Code plugin. The plugin starts the same local MCP server as `sparelimit mcp` and adds one skill, "where my limit went".
 - A new read-only MCP tool, `sparelimit_replay_past`: your AI tool can replay the sessions already on your machine and say where the spend went, how many sessions would have got a warning or a stop, and what coming back to a cold cache cost. It needs no active session and takes no arguments.
 - The answer carries a label on every figure (derived or estimated) and says what it is not: a session that would have got a warning is not a saving.
 - Privacy, said exactly: the plugin opens no connection. What the tool answers (totals and counts only: no prompts, no file names) becomes part of your conversation with your AI tool, like any tool answer.
+- **Security fix. If you ever ran `sparelimit init --apply` with an earlier version, upgrade and run it once more.** It matters if an agent other than Claude Code also runs your Claude Code hooks. It was confirmed with Grok's agent; Cursor's agent has related hook code but was not tested. Claude Code itself passes the payload another way and is not affected.
+  - What was wrong: the installed hook commands ended in a shell comment. Grok's agent appends the tool call to the command as a heredoc, so the comment hid it, and the shell then ran the tool call's text as commands. A backtick or `$(...)` in a file being written was executed, with your permissions.
+  - The visible sign: every tool call blocked with "undefined was called N times in a row", because Sparelimit itself got no input.
+  - What changed: the marker is now an ordinary argument, `sparelimit init --apply` upgrades old commands in place, and `sparelimit doctor` says when they are still the old form. `sparelimit allow` is not a workaround: it lifts the block, not the problem.
+- A hook call that arrives without a readable payload is now allowed and not counted.
+- Running `sparelimit init` again keeps a status line you had chained.
 - The optional count's two addresses now belong to the 1.3.6 release, as the rule says.
 - The ledger's rules are unchanged: still rules version 1.
 

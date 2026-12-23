@@ -132,6 +132,8 @@ sparelimit init --apply
 sparelimit doctor         # checks what is installed
 ```
 
+> **Upgrading from 1.3.5 or earlier? Run `sparelimit init --apply` once more.** The hook commands older versions installed are unsafe if Grok's agent (or another agent that adds the tool call to the hook command) also runs your Claude Code hooks: the shell could run text from a tool call as commands. Installing the new version does not change commands already in your settings. Details: [changelog](docs/CHANGELOG.md).
+
 Two extra hooks are opt-in, because each costs one more process per tool call: `sparelimit init --apply --post-hooks` adds `PostToolUse` and `PostToolUseFailure`. With them, Sparelimit counts how often the *same* call fails (from the third time it logs it, and with `delivery.relay` on it tells the agent to change something; set `policy.loop.failBlock` to make a Nth failure stop the call), and, if you switch it on with `"trim": { "enabled": true }` in the config, replaces a very long Bash output (over 20,000 characters by default) with its head and tail before the agent reads it. `"trim": { "enabled": true, "dryRun": true }` only logs what it would have cut. This follows Claude Code's hook documentation; it has not been run in a live session yet.
 
 In the Claude Desktop app the hooks run but the status line did not when we tested, so plan usage there is estimated from your logs (see `sparelimit calibrate`) and checked against the percentages the app keeps in its own data folder (`sparelimit plan --app`). Sessions the Desktop app runs in agent mode (Cowork) are read from the app's own folder and counted (layout checked on macOS only).

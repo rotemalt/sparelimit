@@ -37,6 +37,9 @@ export function handleHook(/** @type {any} */ event, /** @type {any} */ input, {
 }
 
 function run(/** @type {any} */ event, /** @type {any} */ input, /** @type {number} */ now, /** @type {any} */ refresh, /** @type {any} */ notifyFn) {
+  // A payload that never arrived (or could not be read) says nothing about the call. Counting it would make every such call look identical
+  // to the last one and end in a loop block, so allow it and record nothing.
+  if (event === "pretooluse" ? typeof input?.tool_name !== "string" : typeof input?.session_id !== "string") return { stdout: "", stderr: "", exit: 0 };
   const sessionId = input.session_id;
   if (event === "posttoolusefailure" || event === "posttooluse") return postTool(event, input, now);
   let snapshot = readJson(snapshotPath(sessionId));
