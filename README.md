@@ -7,6 +7,22 @@
 
 Runs on your machine. No account, no API key, and nothing is sent unless you switch it on: [the optional count](#the-optional-count) is off until you say yes. Nothing to pay: there are no paid features. Claude Code logs are read fully, including the sessions Claude Desktop runs in agent mode (Cowork). Codex CLI sessions are read for cost and plan limits (`sparelimit codex`) and Gemini CLI sessions for cost (`sparelimit gemini`); the coaching views are Claude-only. Antigravity is partly supported. Cursor chats are read for tokens only, with no dollars (`sparelimit cursor`).
 
+## Security notice, December 23, 2026
+
+**If you ran `sparelimit init --apply` with version 1.3.5 or earlier and also use Grok's agent, upgrade now.** First installing Sparelimit today? You are not affected.
+
+- **The bug:** the hook commands Sparelimit installed could let your shell run text from the agent's tool calls as commands, with your permissions.
+- **Who is affected:** versions 1.1.0 to 1.3.5, when another agent also runs your Claude Code hooks. This was confirmed with Grok's agent; others that run hooks the same way could be affected too. Claude Code itself is not.
+- **The visible sign:** tool calls blocked with "undefined was called N times in a row".
+- **The fix:** run both commands, then restart your agents. Upgrading alone is not enough, because the old commands stay in your settings until the second one replaces them.
+
+```bash
+npm install -g https://github.com/rotemalt/sparelimit/releases/download/v1.3.6/sparelimit-1.3.6.tgz
+sparelimit init --apply
+```
+
+Cannot upgrade yet? `sparelimit init --uninstall` removes the hooks. More detail is in the [1.3.6 release notes](https://github.com/rotemalt/sparelimit/releases/tag/v1.3.6).
+
 ## Try it in two minutes
 
 ```bash
@@ -132,7 +148,7 @@ sparelimit init --apply
 sparelimit doctor         # checks what is installed
 ```
 
-> **Upgrading from 1.3.5 or earlier? Run `sparelimit init --apply` once more.** The hook commands older versions installed are unsafe if Grok's agent (or another agent that adds the tool call to the hook command) also runs your Claude Code hooks: the shell could run text from a tool call as commands. Installing the new version does not change commands already in your settings. Details: [changelog](docs/CHANGELOG.md).
+> **Upgrading from 1.3.5 or earlier?** Run `sparelimit init --apply` once more: see the [security notice](#security-notice-december-23-2026).
 
 Two extra hooks are opt-in, because each costs one more process per tool call: `sparelimit init --apply --post-hooks` adds `PostToolUse` and `PostToolUseFailure`. With them, Sparelimit counts how often the *same* call fails (from the third time it logs it, and with `delivery.relay` on it tells the agent to change something; set `policy.loop.failBlock` to make a Nth failure stop the call), and, if you switch it on with `"trim": { "enabled": true }` in the config, replaces a very long Bash output (over 20,000 characters by default) with its head and tail before the agent reads it. `"trim": { "enabled": true, "dryRun": true }` only logs what it would have cut. This follows Claude Code's hook documentation; it has not been run in a live session yet.
 
