@@ -56,6 +56,23 @@ test("even a browser that says nothing about where a request came from cannot lo
   assert.equal(r.headers["x-frame-options"], "DENY");
 });
 
+test("only an address of this computer is answered, whatever name a website gives it", async () => {
+  for (const host of ["evil.example", `evil.example:${port}`, "localhost.evil.example", "127.0.0.1.evil.example", "0.0.0.0"]) {
+    for (const p of ["/", "/api/live", "/live-session.js"]) assert.equal((await req(p, { host })).status, 403, `${host} ${p}`);
+    assert.equal((await req("/api/action/muzzle", { host }, "POST")).status, 403);
+  }
+  for (const host of [`localhost:${port}`, `127.0.0.1:${port}`, `[::1]:${port}`]) assert.equal((await req("/", { host })).status, 200, host);
+});
+
+test("the dashboard listens on this computer only, not on the network", () => {
+  assert.equal(server.address().address, "127.0.0.1");
+});
+
+test("a link can never trigger an action: actions answer POST only", async () => {
+  for (const p of ["/api/action/muzzle", "/api/action/reset", "/api/action/handoff", "/api/reset"]) for (const m of ["GET", "HEAD", "PUT"]) assert.equal((await req(p, own, m)).status, 405, `${m} ${p}`);
+  assert.equal(fs.existsSync(path.join(work, ".sparelimit-muzzle.sh")), false, "nothing was done");
+});
+
 test("no request stops the server", async () => {
   for (const [p, h, m] of [["/api/action/muzzle", { ...own, origin: "null" }, "POST"], ["//%%", own, "GET"], ["/api/timeline?id=%E0%A4%A", own, "GET"], ["/", { host: "evil.example" }, "GET"], ["/api/action/muzzle", own, "GET"]]) await req(p, h, m).catch(() => {});
   assert.equal((await req("/", own)).status, 200);

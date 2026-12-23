@@ -4,7 +4,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { analyzeSetup, recommend, usedMcpServers } from "../setupweight.mjs";
-import { buildSettingsPatch, hasCommentMarker, removeSparelimit } from "../init.mjs";
+import { buildSettingsPatch, hasCommentMarker, installedPaths, removeSparelimit, unexpectedSetting } from "../init.mjs";
 import { clearLock, readPlanCache, refreshPlanCache } from "../plancache.mjs";
 import { discoverTranscripts } from "../transcripts.mjs";
 import { execSync } from "node:child_process";
@@ -12,7 +12,7 @@ import { handleHook } from "../hook.mjs";
 import { handleStatusline } from "../collector.mjs";
 import { loadCalibration } from "../planestimate.mjs";
 import { loadPricing as loadPricingForHealth, pricingHealth } from "../pricing.mjs";
-import { emptyCallsPath, overridePath, probePath, readJson, stateDir, writeJsonAtomic } from "../state.mjs";
+import { emptyCallsPath, overridePath, probePath, readJson, readJsonToEdit, stateDir, UserFileError, writeJsonAtomic } from "../state.mjs";
 import { parseTranscript } from "../adapters/index.mjs";
 import { loadConfig } from "../config.mjs";
 import { evaluatePlaybooks } from "../playbooks.mjs";
@@ -103,13 +103,22 @@ export const commands = {
       const onPath = execSync("command -v node", { encoding: "utf8", shell: "/bin/sh" }).trim();
       if (onPath && fs.realpathSync(onPath) === fs.realpathSync(process.execPath)) nodeBin = onPath;
     } catch {}
-    const existing = readJson(settingsPath, {});
+    const existing = readJsonToEdit(settingsPath); // stops here when the file cannot be read: writing over it would erase the user's settings
     if (args.includes("--uninstall")) {
+      const left = removeSparelimit(existing);
+      if (JSON.stringify(left) === JSON.stringify(existing)) {
+        console.log(`Nothing to remove: Sparelimit is not in ${settingsPath}.`);
+        return;
+      }
       fs.copyFileSync(settingsPath, `${settingsPath}.sparelimit-backup-${Date.now()}`);
-      fs.writeFileSync(settingsPath, JSON.stringify(removeSparelimit(existing), null, 2) + "\n");
+      fs.writeFileSync(settingsPath, JSON.stringify(left, null, 2) + "\n");
       console.log(`✓ Removed sparelimit from ${settingsPath} (backup saved next to it).`);
+      if (left.statusLine && left.statusLine.command !== existing.statusLine.command) console.log("Your own status line is back as it was.");
+      else if (existing.statusLine?.command?.includes("--chain=")) console.log("! Your own status line could not be read out of the chained one. It is in the backup, after --chain=.");
       return;
     }
+    const odd = unexpectedSetting(existing);
+    if (odd) throw new UserFileError(settingsPath, `has something unexpected in "${odd}"`);
     const { settings, notes } = buildSettingsPatch(existing, { nodeBin, self, chainExisting: args.includes("--chain-existing"), postHooks: args.includes("--post-hooks") });
     console.log(notes.map((n) => `• ${n}`).join("\n"));
     if (!args.includes("--apply")) {
@@ -162,9 +171,12 @@ export const commands = {
   "doctor": async (args) => {
     const ok = (/** @type {any} */ b) => (b ? "✔" : "✘");
     let settings = {};
+    let unreadable = "";
     try {
-      settings = JSON.parse(fs.readFileSync(path.join(os.homedir(), ".claude", "settings.json"), "utf8"));
-    } catch {}
+      settings = readJsonToEdit(path.join(os.homedir(), ".claude", "settings.json"));
+    } catch (err) {
+      unreadable = err instanceof UserFileError ? err.problem : String(err);
+    }
     const installed = JSON.stringify(settings).includes("sparelimit-managed");
     {
       const recent = discoverTranscripts(null, { global: true }).filter((t) => t.mtimeMs > Date.now() - 14 * 86400e3 && t.filePath.includes(`${path.sep}.claude${path.sep}`));
@@ -193,8 +205,10 @@ export const commands = {
     const cal = loadCalibration();
     const ago = (/** @type {any} */ ms) => (ms ? `${Math.round((Date.now() - ms) / 60e3)} min ago` : "never");
     console.log(`\nsparelimit doctor`);
-    console.log(`${ok(installed)} installed in Claude Code settings (status line + hooks)${installed ? "" : "  → run: sparelimit init --apply"}`);
+    if (unreadable) console.log(`✘ ${unreadable}  → fix that file, then run: sparelimit doctor`);
+    else console.log(`${ok(installed)} installed in Claude Code settings (status line + hooks)${installed ? "" : "  → run: sparelimit init --apply"}`);
     if (hasCommentMarker(settings)) console.log(`✘ the installed hook commands are the old form: with some agents (seen with Grok's) the shell can run parts of a tool call as commands  → run: sparelimit init --apply`);
+    for (const gone of installedPaths(settings).filter((p) => path.isAbsolute(p) && !fs.existsSync(p))) console.log(`✘ the installed commands start ${gone}, which is not there any more, so Sparelimit does not run  → run: sparelimit init --apply`);
     console.log(`${ok(hookNewest)} hooks have run (last: ${ago(hookNewest)})${hookNewest ? "" : "  → start a new Claude Code session after installing"}`);
     const empty = readJson(emptyCallsPath());
     if (empty?.count && Date.now() - empty.lastAt < 7 * 86400e3)

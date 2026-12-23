@@ -2,7 +2,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { windowOutlook, FIVE_HOURS, SEVEN_DAYS } from "./rates.mjs";
-import { readJson, writeJsonAtomic, stateDir } from "./state.mjs";
+import { readJson, writeJsonAtomic, stateDir, readJsonToEdit } from "./state.mjs";
 import { currentConfigDir, defaultConfigDir, claudeConfigDirs, planScope } from "./accounts.mjs";
 import { loadConfig } from "./config.mjs";
 
@@ -93,8 +93,8 @@ export function addCalibrationPoint({ at, fivePct, weeklyPct, weeklyResetMs, eve
     spendWeek: week ? Number(spendIn(events, week.start, at).toFixed(2)) : null,
     ...(path.resolve(account) === defaultConfigDir() ? {} : { account: path.resolve(account) }) // the default folder's points carry no account, as before
   };
-  const cal = loadCalibrationFile();
-  cal.points.push(point);
+  const cal = readJsonToEdit(calibrationPath());
+  cal.points = [...(Array.isArray(cal.points) ? cal.points : []), point];
   writeJsonAtomic(calibrationPath(), cal);
   return point;
 }

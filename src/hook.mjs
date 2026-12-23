@@ -19,6 +19,10 @@ const WARN_REPEAT_MS = 10 * 60e3;
 
 const WINDOW_CALLS = 20;
 
+/** One plain line for the screen: names and paths come from the agent, and control codes, line breaks or direction marks in them would act on the terminal or pass for text of ours. */
+const oneLine = (/** @type {any} */ s) => String(s).replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2066-\u2069\ufeff]+/g, " ").trim();
+const toolLabel = (/** @type {any} */ name) => oneLine(typeof name === "string" ? name : "").slice(0, 120) || "A tool";
+
 /**
  * Handle one Claude Code hook event. Returns { stdout, stderr, exit }.
  * Fails open: any internal error allows the action and is logged, so the guard can never brick a session.
@@ -67,7 +71,7 @@ function run(/** @type {any} */ event, /** @type {any} */ input, /** @type {numb
     state.count = sig === state.lastSig ? state.count + 1 : 1;
     state.lastSig = sig;
     state.recent = [...(state.recent || []), sig].slice(-WINDOW_CALLS);
-    loop = { count: state.count, tool: input.tool_name, windowCount: state.recent.filter((/** @type {any} */ x) => x === sig).length, failCount: state.failed?.[sig] || 0 };
+    loop = { count: state.count, tool: toolLabel(input.tool_name), windowCount: state.recent.filter((/** @type {any} */ x) => x === sig).length, failCount: state.failed?.[sig] || 0 };
   }
 
   const ov = readJson(overridePath(), {});
@@ -75,8 +79,9 @@ function run(/** @type {any} */ event, /** @type {any} */ input, /** @type {numb
   if (event === "pretooluse" && overrideUntil <= now) {
     const fz = checkFreeze({ cwd: typeof input.cwd === "string" ? input.cwd : process.cwd(), toolName: input.tool_name, toolInput: input.tool_input, now });
     if (fz) {
-      appendJsonl(auditPath(), { t: new Date(now).toISOString(), kind: "finding", rule: "scope.frozen", level: "block", message: fz.message, sessionId });
-      return { stdout: "", stderr: fz.message, exit: 2 };
+      const message = oneLine(fz.message);
+      appendJsonl(auditPath(), { t: new Date(now).toISOString(), kind: "finding", rule: "scope.frozen", level: "block", message, sessionId });
+      return { stdout: "", stderr: message, exit: 2 };
     }
   }
   const settings = loadConfig({ cwd: typeof input.cwd === "string" ? input.cwd : process.cwd() });
@@ -246,8 +251,9 @@ function postTool(event, input, now) {
     const warnAt = settings.policy.loop?.failWarn ?? DEFAULT_POLICY.loop.failWarn;
     // said when the count reaches the warn level, then every fifth failure after it (not on every one: the agent may be told, and the log written, once per loop)
     if (warnAt == null || n < warnAt || (n - warnAt) % 5 !== 0) return { stdout: "", stderr: "", exit: 0 };
-    const message = `${input.tool_name} has failed ${n} times with identical input. Read the error and change something before running it again, or ask the user for help.`;
-    appendJsonl(auditPath(), { t: new Date(now).toISOString(), kind: "finding", event, sessionId, rule: "loop.failing_repeat", level: "warn", message, evidence: { tool: input.tool_name, failCount: n } });
+    const tool = toolLabel(input.tool_name);
+    const message = `${tool} has failed ${n} times with identical input. Read the error and change something before running it again, or ask the user for help.`;
+    appendJsonl(auditPath(), { t: new Date(now).toISOString(), kind: "finding", event, sessionId, rule: "loop.failing_repeat", level: "warn", message, evidence: { tool, failCount: n } });
     const delivery = { relay: false, ...(readJson(configPath(), {})?.delivery || {}) };
     if (!delivery.relay) return { stdout: "", stderr: "", exit: 0 };
     return { stdout: JSON.stringify({ hookSpecificOutput: { hookEventName: "PostToolUseFailure", additionalContext: `[sparelimit] ${message}` } }), stderr: "", exit: 0 };

@@ -4,7 +4,7 @@ import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { buildSettingsPatch, hasCommentMarker, removeSparelimit, shellWord } from "../src/init.mjs";
+import { buildSettingsPatch, hasCommentMarker, installedPaths, removeSparelimit, shellWord } from "../src/init.mjs";
 
 const cmd = "/usr/bin/node /opt/sparelimit/sparelimit.mjs";
 
@@ -112,4 +112,11 @@ test("re-running init repairs unquoted paths, keeps a chained line, and leaves h
   assert.equal(once.hooks.PreToolUse[1].hooks[0].command, `${nodeBin} '${self}' hook pretooluse --sparelimit-managed`);
   assert.equal(once.statusLine.command, `${nodeBin} '${self}' statusline --chain='a b.sh' --sparelimit-managed`);
   assert.deepEqual(buildSettingsPatch(once, { nodeBin, self, platform: "linux" }).settings, once, "a second run changes nothing");
+});
+
+test("a very long or odd command is read in no time, never by trying every combination", () => {
+  const start = Date.now();
+  for (const c of ["/a ", "A=1 ", "'", "\\'", "A='x' ", "' /", "--chain='\\'' "]) for (const n of [40, 5001]) installedPaths({ statusLine: { command: `${c.repeat(n)} --sparelimit-managed` } });
+  removeSparelimit({ statusLine: { command: `x statusline --chain='${"'\\''".repeat(5000)}x --sparelimit-managed` } });
+  assert.ok(Date.now() - start < 2000, `${Date.now() - start} ms`);
 });

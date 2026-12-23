@@ -42,6 +42,7 @@ import { analyzeTranscript, syncStatusFiles, printTerminalHUD, executeReset, exe
 import { startWatcher, startMcpServer } from "./src/mcp.mjs";
 import { startServer } from "./src/server.mjs";
 import { VERSION, STATE_DIR } from "./src/constants.mjs";
+import { UserFileError } from "./src/state.mjs";
 import { commands as sessionCommands } from "./src/cli/session.mjs";
 import { commands as planCommands } from "./src/cli/plan.mjs";
 import { commands as analysisCommands } from "./src/cli/analysis.mjs";
@@ -203,7 +204,7 @@ switch (command) {
 try {
   if (fs.realpathSync(process.argv[1]) === fileURLToPath(import.meta.url))
     main().catch((err) => {
-      console.error(err?.stack || err);
+      console.error(err instanceof UserFileError ? `sparelimit: ${err.message}` : err?.stack || err);
       process.exit(1);
     });
 } catch {}

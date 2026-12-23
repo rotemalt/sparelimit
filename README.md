@@ -17,7 +17,7 @@ Runs on your machine. No account, no API key, and nothing is sent unless you swi
 - **The fix:** run both commands, then restart your agents. Upgrading alone is not enough, because the old commands stay in your settings until the second one replaces them.
 
 ```bash
-npm install -g https://github.com/rotemalt/sparelimit/releases/download/v1.3.6/sparelimit-1.3.6.tgz
+npm install -g https://github.com/rotemalt/sparelimit/releases/download/v1.3.7/sparelimit-1.3.7.tgz
 sparelimit init --apply
 ```
 
@@ -26,7 +26,7 @@ Cannot upgrade yet? `sparelimit init --uninstall` removes the hooks. More detail
 ## Try it in two minutes
 
 ```bash
-npm install -g https://github.com/rotemalt/sparelimit/releases/download/v1.3.6/sparelimit-1.3.6.tgz
+npm install -g https://github.com/rotemalt/sparelimit/releases/download/v1.3.7/sparelimit-1.3.7.tgz
 sparelimit replay --all   # where your limit went: reads the logs you already have, nothing to set up
 ```
 
@@ -130,7 +130,7 @@ Node 20 or newer (the test suite passes on 20, 22 and 26 here, and CI runs 20, 2
 From the release file (the main way):
 
 ```bash
-npm install -g https://github.com/rotemalt/sparelimit/releases/download/v1.3.6/sparelimit-1.3.6.tgz
+npm install -g https://github.com/rotemalt/sparelimit/releases/download/v1.3.7/sparelimit-1.3.7.tgz
 ```
 
 From the source:

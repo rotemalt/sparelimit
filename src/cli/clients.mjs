@@ -9,7 +9,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { METHOD_FOOTER } from "../constants.mjs";
 import os from "node:os";
-import { configPath, readJson, stateDir, writeJsonAtomic } from "../state.mjs";
+import { configPath, readJson, stateDir, writeJsonAtomic, readJsonToEdit } from "../state.mjs";
 import { clearClientBudgetLock, writeClientBudgets } from "../clientalert.mjs";
 import { codexSessionFiles, geminiSessionFiles, isClaudeLog } from "../sources.mjs";
 import { discoverTranscripts, replayAll } from "../transcripts.mjs";
@@ -74,7 +74,7 @@ export const commands = {
         console.error('Usage: sparelimit clients add /absolute/path "Client name"   or   sparelimit clients add --contains=text "Client name"\n(a path must be absolute, text at least 2 characters, a name 1 to 60)');
         process.exit(2);
       }
-      const cfg = readJson(cfgFile, {}) || {};
+      const cfg = readJsonToEdit(cfgFile);
       const cur = sanitizeClients(cfg.clients).rules;
       writeJsonAtomic(cfgFile, { ...cfg, clients: { ...(cfg.clients || {}), rules: [...cur, sanitizeClients({ rules: [rule] }).rules[0]] } }); // other client settings (budgets) are kept
       console.log(`✓ Rule ${cur.length + 1}: ${rule.path ? rule.path : `names containing "${rule.contains}"`} → ${rule.label}`);
@@ -83,7 +83,7 @@ export const commands = {
     if (args[1] === "budget") {
       const name = args[2];
       const sets = args.slice(3).filter((a) => /^(daily|weekly|monthly)=/.test(a));
-      const cfg = readJson(cfgFile, {}) || {};
+      const cfg = readJsonToEdit(cfgFile);
       const known = [...new Set(sanitizeClients(cfg.clients).rules.map((r) => r.label))];
       if (!name || !known.includes(name) || (!sets.length && !args.includes("--clear"))) {
         console.error(`Usage: sparelimit clients budget "Client name" daily=20 weekly=100 monthly=400   (or --clear)\nClients with rules: ${known.join(", ") || "none. Write a rule first: sparelimit clients add --contains=acme \"Acme\""}`);
@@ -153,7 +153,7 @@ export const commands = {
         console.error(sub === "label" ? "Usage: sparelimit accounts label <config folder or account id> <name>" : "Usage: sparelimit accounts add-dir <absolute path of a Claude config folder>");
         process.exit(2);
       }
-      const cfg = readJson(cfgFile, {}) || {};
+      const cfg = readJsonToEdit(cfgFile);
       /** @type {{ dirs: string[], labels: Record<string, string> }} */
       const acc = sanitizeAccounts(cfg.accounts);
       if (sub === "add-dir") {

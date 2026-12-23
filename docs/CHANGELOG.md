@@ -6,10 +6,15 @@ The ledger is the judge: it decides which alerts count as a saving. A judge that
 
 A test fails if a rule or number changes without a new version, if an earlier version's entry in `rules-lock.json` is changed, or if a version has no entry in this file.
 
-## Next release (not released yet)
+## Release 1.3.7 (released 2026-12-23)
 
 - Sparelimit now works when it, or Node, is installed in a folder with a space or another special character in its path. The installed commands did not quote the path, so the hooks and the status line did not start. If that is you, run `sparelimit init --apply` once more: it repairs them. Checked on macOS; Windows paths are written in a form its shell accepts, but Windows is still not tested.
 - `sparelimit doctor` now says when hook calls arrived empty in the last 7 days: Sparelimit saw nothing of those calls and let them through. It is the sign that was missed in the problem fixed in 1.3.6. Only a count and two times are kept, on your machine; `sparelimit init --apply` starts the count again.
+- **Your settings file is never written over when it cannot be read.** With one comment, one extra comma or a missing bracket in `~/.claude/settings.json`, `sparelimit init --apply` took the file for empty, wrote a new one without your own settings (your deny rules included) and said "Wrote". A backup was saved next to it, but nothing told you to look. Now `init` and `init --uninstall` stop, say why and change nothing. If you think this happened to you: your old file is `~/.claude/settings.json.sparelimit-backup-<number>`. The same holds for Sparelimit's own config file (`budget`, `policy`, `clients`, `accounts`, `calibrate`, `value`).
+- `sparelimit init --uninstall` now gives back everything of yours: the status line you had chained, and a hook of your own in the same group as ours. Before, both were removed. With nothing to remove it says so and writes nothing.
+- After the Sparelimit folder was moved, or it was installed again somewhere else, `sparelimit init --apply` said "already installed" and left the commands pointing to the old place, where nothing ran. Now it points them to the copy you ran it from, and removes a hook that was installed twice. `sparelimit doctor` says when the commands start a file that is no longer there.
+- A tool name or file name with control codes or line breaks in it is now shown as one plain line in the messages of the hooks.
+- The optional count's two addresses now belong to the 1.3.7 release, as the rule says.
 - The ledger's rules are unchanged: still rules version 1.
 
 ## Release 1.3.6 (released 2026-12-23)

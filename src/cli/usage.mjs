@@ -13,7 +13,7 @@ import { readDesktopPlanSamples } from "../desktopplan.mjs";
 import { fiveHourReadings } from "../readings.mjs";
 import { MONTHS, buildMonths, renderMonthsText } from "../months.mjs";
 import { sanitizeValue } from "../config.mjs";
-import { configPath, readJson, writeJsonAtomic } from "../state.mjs";
+import { configPath, readJson, writeJsonAtomic, readJsonToEdit } from "../state.mjs";
 import { shareCheck } from "./share.mjs";
 import { accountScope, fitLimits, loadCalibration } from "../planestimate.mjs";
 import { priceEvent } from "../analyze.mjs";
@@ -65,7 +65,7 @@ export const commands = {
     }
     // the plan price is remembered in the config file, so later runs need no flag
     const given = num("plan");
-    const stored = readJson(configPath(), {}) || {};
+    const stored = given ? readJsonToEdit(configPath()) : readJson(configPath(), {}) || {};
     if (given) writeJsonAtomic(configPath(), { ...stored, value: { ...(stored.value || {}), planUSD: given } });
     const planUSD = given || sanitizeValue(stored.value).planUSD;
     const days = Math.min(365, Math.max(1, num("days") || 30));

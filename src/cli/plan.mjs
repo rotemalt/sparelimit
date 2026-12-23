@@ -4,7 +4,7 @@ import { PRESETS, mergePolicy } from "../policy.mjs";
 import { addCalibrationPoint, estimatePlanUsage, fitLimits, loadCalibration, loadRecentEvents, parseResetSpec, staleLimits } from "../planestimate.mjs";
 import { checkAgainstLogs, desktopPlanPath, importAppSamples, readDesktopPlanSamples, usableFiveHour } from "../desktopplan.mjs";
 import { checkBudgets } from "../budget.mjs";
-import { configPath, readJson, writeJsonAtomic } from "../state.mjs";
+import { configPath, readJson, writeJsonAtomic, readJsonToEdit } from "../state.mjs";
 import { describeWindow } from "../plan.mjs";
 import { loadConfig, sanitizeBudgets } from "../config.mjs";
 import { replayAll } from "../transcripts.mjs";
@@ -34,7 +34,7 @@ export const commands = {
     const auto = args.find((a) => a === "--auto" || a.startsWith("--auto="));
     if (auto) {
       const on = auto !== "--auto=off";
-      const cfg = readJson(configPath(), {}) || {};
+      const cfg = readJsonToEdit(configPath());
       writeJsonAtomic(configPath(), { ...cfg, plan: { ...(cfg.plan || {}), autoCalibrate: on } });
       console.log(on ? "✓ From now on `sparelimit plan` reads the plan percentages the Claude Desktop app recorded on this machine and uses the new ones as calibration points. Read-only, nothing is sent. Switch off: `sparelimit calibrate --auto=off`." : "✓ Switched off: the app's record is read only when you run `sparelimit calibrate --from-app` or `sparelimit plan --app`.");
       if (!on) return;
@@ -156,9 +156,9 @@ export const commands = {
   },
   "budget": async (args) => {
     const file = configPath();
-    const cfg = readJson(file, {}) || {};
     const set = args.slice(1).filter((a) => /^(daily|weekly|monthly)=/.test(a));
     if (args.includes("--clear") || set.length) {
+      const cfg = readJsonToEdit(file);
       const next = args.includes("--clear") ? {} : { ...sanitizeBudgets(cfg.budgets) };
       for (const a of set) {
         const [k, v] = a.split("=");
@@ -198,7 +198,7 @@ export const commands = {
         console.error(`No preset "${name}". Presets: ${Object.keys(PRESETS).join(", ")}, or "off".`);
         process.exit(2);
       }
-      const cfg = readJson(configPath(), {}) || {};
+      const cfg = readJsonToEdit(configPath());
       const policy = { ...(cfg.policy || {}) };
       if (name === "off") delete policy.preset;
       else policy.preset = name;
